@@ -19,4 +19,9 @@ func advance(delta: float, actor: Node = null) -> void:
 		status.advance(delta, actor)
 		if actor.health > 0:
 			skills.advance(actor, delta)
-		stats.set_source(&"status", {CombatStats.Stat.MOVE: status.strongest(StatusEffects.Kind.HASTE) - status.strongest(StatusEffects.Kind.SLOW)})
+
+func _init() -> void:
+	status.changed.connect(_update_status_stats)
+
+func _update_status_stats() -> void:
+	stats.set_source(&"status", {CombatStats.Stat.MOVE: status.strongest(StatusEffects.Kind.HASTE) - status.strongest(StatusEffects.Kind.SLOW)})

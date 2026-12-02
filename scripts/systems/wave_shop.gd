@@ -10,6 +10,9 @@ var owned: Dictionary = {}
 var weapons: Array[WeaponData] = []
 var banished: Dictionary = {}
 var sealed: Dictionary = {}
+var banish_left := 0
+var eligible_weapons := {}
+var eligible_items := {}
 var wave := 1
 var refreshes := 0
 var rng := RandomNumberGenerator.new()
@@ -26,6 +29,11 @@ func setup(player: Player, seed_value: int) -> void:
 		"stats": {CombatStats.Stat.MAX_HP: 2}}
 	items[&"trial_luck"] = {"name": "임시 행운", "tier": 2, "limit": 2,
 		"stats": {CombatStats.Stat.LUCK: 5}}
+	for goal: AccountGoal in ContentRegistry.account_goals.values():
+		if goal.kind == AccountGoal.Kind.ITEM:
+			var definition := goal.item_definition.duplicate(true)
+			definition.requires_unlock = true
+			items[goal.id] = definition
 
 static func price(category: int, tier: int, number: int) -> int:
 	# Integer arithmetic, with positive half ties rounded up.
@@ -61,6 +69,8 @@ func _roll(category: int) -> Dictionary:
 	var buckets: Array = [[], [], [], []]
 	if category == 0:
 		for data in weapons:
+			if not weapon_allowed(data):
+				continue
 			buckets[data.tier - 1].append(data)
 	else:
 		for id: StringName in items:
@@ -95,7 +105,12 @@ func _weighted(weights: Array[float]) -> int:
 	return -1
 
 func _item_allowed(id: StringName) -> bool:
-	return items.has(id) and not banished.has(id) and not sealed.has(id) and owned.get(id, 0) < items[id].limit
+	if not items.has(id):
+		return false
+	var definition: Dictionary = items[id]
+	return (not definition.get("requires_unlock", false) or eligible_items.has(str(id))) \
+		and (str(definition.get("character", "")) in ["", str(RunState.character_id)]) \
+		and not banished.has(id) and not sealed.has(id) and owned.get(id, 0) < definition.limit
 
 func can_buy(offer: Dictionary) -> bool:
 	if offer.is_empty() or RunState.currency < offer.price:
@@ -103,7 +118,7 @@ func can_buy(offer: Dictionary) -> bool:
 	if offer.category == 1:
 		return _item_allowed(offer.data)
 	var system = actor.weapon_system
-	return system.slots.size() < 6 or _instant_merge_slot(offer.data) >= 0
+	return weapon_allowed(offer.data) and (system.slots.size() < 6 or _instant_merge_slot(offer.data) >= 0)
 
 func _instant_merge_slot(data: WeaponData) -> int:
 	if not _mergeable(data):
@@ -118,6 +133,8 @@ func buy(index: int) -> bool:
 	var system = actor.weapon_system
 	if offer.category == 1:
 		owned[offer.data] = owned.get(offer.data, 0) + 1
+		RunState.count("item_buy:" + str(offer.data))
+		RunState.peak("item_stack:" + str(offer.data), owned[offer.data])
 		_update_item_skills(offer.data)
 		_update_items()
 	elif system.slots.size() < 6:
@@ -125,6 +142,7 @@ func buy(index: int) -> bool:
 		system.slots.back().paid = offer.price
 	else:
 		var position := _instant_merge_slot(offer.data)
+		RunState.count("merge:" + str(offer.data.id))
 		var cost: int = system.slots[position].paid + offer.price
 		system.replace_weapon(position, _next(offer.data))
 		system.slots[position].paid = cost
@@ -154,6 +172,7 @@ func merge(first: int, second: int) -> bool:
 	system.replace_weapon(first, result)
 	system.slots[first].paid = paid
 	system.remove_weapon(second)
+	RunState.count("merge:" + str(result.id))
 	return true
 
 func _compatible(first: WeaponData, second: WeaponData) -> bool:
@@ -174,7 +193,7 @@ func evolve(index: int, recipe: Dictionary) -> bool:
 	var slot = system.slots[index]
 	var result := ContentRegistry.get_weapon(recipe.get("result", &""))
 	var cost: int = recipe.get("cost", 0)
-	if result == null or cost < 0 or RunState.currency < cost:
+	if result == null or not weapon_allowed(result) or cost < 0 or RunState.currency < cost:
 		return false
 	if slot.data.tier < recipe.get("tier", 1) or wave < recipe.get("wave", 1) or RunState.enemies_killed < recipe.get("kills", 0):
 		return false
@@ -202,6 +221,7 @@ func evolve(index: int, recipe: Dictionary) -> bool:
 	system.replace_weapon(index, result)
 	system.slots[index].paid = paid
 	RunState.currency -= cost
+	RunState.count("evolve:" + str(result.id))
 	_update_items()
 	return true
 
@@ -227,3 +247,18 @@ func _update_item_skills(id: StringName) -> void:
 		var skills: Array[CombatSkill] = []
 		skills.assign(items[id].get("skills", []))
 		actor.combat.skills.install(actor, skills, source)
+
+func banish(index: int) -> bool:
+	var offer := offers[index]
+	if banish_left <= 0 or offer.is_empty() or offer.category != 1:
+		return false
+	banished[offer.data] = true
+	banish_left -= 1
+	RunState.count("banish")
+	for i in 4:
+		if offers[i].get("category") == 1 and offers[i].data == offer.data:
+			offers[i] = {}
+	return true
+
+func weapon_allowed(data: WeaponData) -> bool:
+	return (data.unlock_goals.is_empty() or eligible_weapons.has(str(data.id))) 		and (data.exclusive_character == &"" or data.exclusive_character == RunState.character_id)

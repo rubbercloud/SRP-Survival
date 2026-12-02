@@ -184,7 +184,7 @@ func _check_damage() -> void:
 	player.combat.advance(0.5)
 	player.combat.stats.set_source(&"test", {S.DODGE: 60})
 	var old_dodges: int = events.dodge
-	seed(7)
+	CombatRng.rng.seed = 7
 	for attempt in 20:
 		player.health = 20
 		player.combat.hit_immunity_remaining = 0

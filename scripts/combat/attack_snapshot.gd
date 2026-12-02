@@ -3,6 +3,8 @@ extends RefCounted
 
 var source: WeakRef
 var source_state: WeakRef
+var player_credit := false
+var credit_run_id: String
 var weapon_id: StringName
 var element: CombatElements.Element
 var base_damage: float
@@ -20,6 +22,8 @@ static func capture(
 	var attack := AttackSnapshot.new()
 	var stats := state.stats
 	attack.source = weakref(actor)
+	attack.player_credit = actor.is_in_group("player")
+	attack.credit_run_id = RunState.attribution_id
 	attack.source_state = weakref(state)
 	attack.element = attack_element
 	attack.weakness_multiplier = 1.0 - state.status.strongest(StatusEffects.Kind.WEAK) / 100.0
@@ -44,6 +48,8 @@ func for_periodic_damage() -> AttackSnapshot:
 	tick.source = source
 	tick.source_state = source_state
 	tick.weapon_id = weapon_id
+	tick.player_credit = player_credit
+	tick.credit_run_id = credit_run_id
 	tick.element = element
 	tick.base_damage = base_damage
 	tick.element_multiplier = element_multiplier

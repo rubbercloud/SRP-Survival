@@ -19,6 +19,8 @@ func show_result(survived: float, earned: int) -> void:
 
 func _on_retry() -> void:
 	print("[GameOver] Retry pressed — reloading run.")
+	if not MetaProgress.active.is_empty():
+		return
 	get_tree().paused = false
 	# Defer the reload: reloading the scene mid-input while paused can be racy.
 	get_tree().call_deferred("reload_current_scene")

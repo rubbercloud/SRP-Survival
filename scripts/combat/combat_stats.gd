@@ -1,6 +1,8 @@
 class_name CombatStats
 extends RefCounted
 
+signal recalculated
+
 enum Stat {
 	MAX_HP, REGEN, LIFESTEAL, DAMAGE, MELEE, RANGED, ELEMENT, ATTACK_SPEED,
 	CRIT, RANGE, ARMOR, DODGE, MOVE, LUCK, HARVEST, ENGINEERING,
@@ -20,9 +22,10 @@ func set_source(source: StringName, modifiers: Dictionary) -> void:
 			_totals[stat] += float(values[stat])
 	for stat in _totals.size():
 		_totals[stat] = _effective(stat, _totals[stat])
+	recalculated.emit()
 
 func add_modifier(source: StringName, stat: Stat, amount: float) -> void:
-	var modifiers: Dictionary = _sources.get(source, {})
+	var modifiers: Dictionary = _sources.get(source, {}).duplicate()
 	modifiers[stat] = float(modifiers.get(stat, 0.0)) + amount
 	set_source(source, modifiers)
 

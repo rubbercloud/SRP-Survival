@@ -1,6 +1,8 @@
 class_name StatusEffects
 extends RefCounted
 
+signal changed
+
 enum Kind { BURN, POISON, FREEZE, SLOW, STUN, VULNERABLE, WEAK, SHIELD, REGEN, HASTE }
 
 const DURATIONS := [3.0, 5.0, 1.0, 2.0, 0.5, 3.0, 3.0, 5.0, 5.0, 3.0]
@@ -38,6 +40,7 @@ func apply(kind: Kind, strength: float = -1, duration: float = -1, attack: Attac
 			if stacks.size() >= 5:
 				entries.erase(stacks[0])
 	entries.append(entry)
+	changed.emit()
 	return true
 
 func strongest(kind: Kind) -> float:
@@ -86,3 +89,4 @@ func advance(delta: float, target: Node) -> void:
 					DamageSystem.resolve(entry.attack, target)
 		if entry.left <= 0.000001:
 			entries.erase(entry)
+			changed.emit()

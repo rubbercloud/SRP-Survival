@@ -14,12 +14,15 @@ const ENEMIES_DIR := "res://data/enemies/"
 const WEAPONS_DIR := "res://data/weapons/"
 const UPGRADES_DIR := "res://data/upgrades/"
 
+var account_goals: Dictionary = {}
 var characters: Dictionary = {}  ## id -> CharacterData
 var enemies: Dictionary = {}     ## id -> EnemyData
 var weapons: Dictionary = {}     ## id -> WeaponData
 var upgrades: Dictionary = {}    ## id -> UpgradeData
 
 func _ready() -> void:
+	if DirAccess.dir_exists_absolute("res://data/account_goals"):
+		account_goals = _load_dir("res://data/account_goals/")
 	characters = _load_dir(CHARACTERS_DIR)
 	enemies = _load_dir(ENEMIES_DIR)
 	weapons = _load_dir(WEAPONS_DIR)

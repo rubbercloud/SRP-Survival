@@ -14,29 +14,83 @@ var outcome_pending := false
 var growth := WaveGrowth.new()
 var shop := WaveShop.new()
 var seed_value: int
+var run_id := ""
+var started_at := 0.0
+var sortie_snapshot := {}
+var save_failed := false
+var pending_save: Dictionary = {}
+var suspend_button: Button
 var summary: Label
 var actions: VBoxContainer
 var screen_revision := 0
+var menu_paused := false
+var restoring_checkpoint := false
 var pending_pickups: Array[XpPickup] = []
 
 func _ready() -> void:
-	var character := ContentRegistry.get_character(RunState.character_id)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	$Player.process_mode = Node.PROCESS_MODE_PAUSABLE
+	$WaveDirector.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var resume_data: Dictionary = MetaProgress.active if MetaProgress.resume else {}
+	MetaProgress.resume = false
+	if not resume_data.is_empty() and not RunCheckpoint.valid(resume_data):
+		get_tree().change_scene_to_file.call_deferred("res://scenes/ui/main_menu.tscn")
+		return
+	var character_id := StringName(resume_data.run.character_id) if not resume_data.is_empty() else RunState.character_id
+	var character := ContentRegistry.get_character(character_id)
 	if character == null:
 		character = ContentRegistry.get_character(&"sysadmin")
 	RunState.start_run(character.id)
 	RunState.currency = maxi(0, 20 + character.starting_currency_bonus)
 	player.setup(character)
+	player.combat.stats.recalculated.connect(_record_stat_change)
 	player.read_movement_input = read_movement_input
 	player.died.connect(_request_outcome)
 	wave_director.expired.connect(_time_expired)
 	wave_director.boss_defeated.connect(_final_boss_died)
 	RunState.leveled_up.connect(func(_level): player.combat.skills.dispatch(player, T.GROWTH))
+	started_at = Time.get_unix_time_from_system()
+	run_id = Crypto.new().generate_random_bytes(16).hex_encode()
+	RunState.attribution_id = run_id
+	sortie_snapshot = MetaProgress.snapshot()
+	var bonuses := {}
+	for key in sortie_snapshot.stats:
+		bonuses[int(key)] = sortie_snapshot.stats[key]
+	player.combat.stats.set_source(&"sortie", bonuses)
 	seed_value = randi()
+	CombatRng.rng.seed = seed_value ^ 84901
 	growth.rng.seed = seed_value ^ 7129
 	shop.setup(player, seed_value ^ 10303)
+	shop.banish_left = sortie_snapshot.banish
+	shop.eligible_weapons = sortie_snapshot.weapons
+	shop.eligible_items = sortie_snapshot.items
+	if resume_data.is_empty():
+		RunState.count("seal", sortie_snapshot.seal.size())
+		var starting := ContentRegistry.get_weapon(RunState.starting_weapon)
+		if starting != null and starting.tier == 1 and shop.weapon_allowed(starting):
+			player.weapon_system.equip(starting)
+	for id in sortie_snapshot.seal:
+		shop.sealed[StringName(id)] = true
 	_build_interface()
-	RunState.checkpoint_requested.emit(&"sortie")
-	_prepare()
+	if not resume_data.is_empty():
+		RunCheckpoint.restore(self, resume_data)
+		match resume_data.phase:
+			"shop":
+				phase = Phase.SHOP
+				get_tree().paused = true
+				_show_shop()
+			"growth":
+				phase = Phase.GROWTH
+				get_tree().paused = true
+				_show_growth()
+			_:
+				_prepare()
+	else:
+		if not MetaProgress.active.is_empty():
+			get_tree().change_scene_to_file.call_deferred("res://scenes/ui/main_menu.tscn")
+			set_physics_process(false)
+			return
+		_prepare()
 
 func _build_interface() -> void:
 	summary = Label.new()
@@ -51,6 +105,12 @@ func _build_interface() -> void:
 	actions.custom_minimum_size.x = 620
 	scroll.add_child(actions)
 	scroll.hide()
+	suspend_button = Button.new()
+	suspend_button.text = "메뉴"
+	suspend_button.position = Vector2(610, 20)
+	suspend_button.process_mode = Node.PROCESS_MODE_ALWAYS
+	suspend_button.pressed.connect(_show_pause)
+	$UI.add_child(suspend_button)
 
 func _prepare() -> void:
 	phase = Phase.READY
@@ -59,9 +119,11 @@ func _prepare() -> void:
 	player.health_changed.emit(player.health, player.max_health)
 	actions.get_parent().hide()
 	get_tree().paused = false
-	RunState.checkpoint_requested.emit(&"wave_ready")
+	_save("ready")
 
 func _physics_process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	if phase == Phase.READY:
 		ready_time -= delta
 		summary.text = "웨이브 %d · 준비 %d" % [RunState.wave, maxi(1, ceili(ready_time))]
@@ -113,7 +175,6 @@ func _resolve_outcome() -> void:
 	if harvest > 0:
 		player.combat.stats.add_modifier(&"harvest_growth", CombatStats.Stat.HARVEST, harvest * 0.05)
 	player.combat.skills.dispatch(player, T.WAVE_END)
-	RunState.checkpoint_requested.emit(&"wave_clear")
 	if RunState.wave == 20:
 		_finish(&"boss_victory" if RunState.final_boss_killed else &"survival_victory")
 	else:
@@ -151,11 +212,28 @@ func attach_pickup(pickup: XpPickup) -> void:
 
 func _finish(outcome: StringName) -> void:
 	phase = Phase.RESULT
+	suspend_button.hide()
+	RunState.track_stats(player)
+	RunState.record_holdings(player, shop.owned)
+	var data := RunCheckpoint.capture(self, "result")
+	var record := RunCheckpoint.record(run_id, data.run, str(outcome))
+	record["final_build"] = {"slots": data.slots, "items": data.owned,
+		"removed": data.banished, "sealed": data.snapshot.seal, "stats": data.stats}
+	record["holdings_history"] = data.holdings_history
+	record["started_at"] = data.started_at
+	record["content_version"] = 1
+	record["ended_at"] = Time.get_unix_time_from_system()
+	if not MetaProgress.settle(record):
+		_reset_actions("결과 저장 실패")
+		_button("정산 다시 시도", func(): _finish(outcome))
+		get_tree().paused = true
+		return
+	actions.get_parent().hide()
 	RunState.end_run(outcome)
 	result_panel.show_result(RunState.elapsed, RunState.result_currency)
 	var label: Label = result_panel.get_node("Panel/VBox/ResultLabel")
-	var title: String = {&"defeat": "패배", &"boss_victory": "최종 보스 처치 승리", &"survival_victory": "제한시간 생존 승리"}[outcome]
-	label.text = "%s\n완료 웨이브 %d · Lv.%d" % [title, RunState.completed_waves, RunState.level]
+	var title: String = {&"defeat": "패배", &"abandon": "포기", &"boss_victory": "최종 보스 처치 승리", &"survival_victory": "제한시간 생존 승리"}[outcome]
+	label.text = "%s\n완료 웨이브 %d · Lv.%d\n영구 재화 +%d" % [title, RunState.completed_waves, RunState.level, MetaProgress.account.settled[run_id]]
 	result_panel.show()
 	get_tree().paused = true
 
@@ -182,24 +260,25 @@ func _show_growth() -> void:
 	if RunState.choices.is_empty():
 		phase = Phase.SHOP
 		shop.open(RunState.wave)
-		RunState.checkpoint_requested.emit(&"shop_open")
-		_show_shop()
+		if _save("shop"):
+			_show_shop()
 		return
 	if growth.options.is_empty():
 		growth.draw_options(RunState.choices.front())
-		RunState.checkpoint_requested.emit(&"growth_offers")
+		if not _save("growth"):
+			return
 	_reset_actions("Lv.%d 강화" % RunState.choices.front())
 	for i in growth.options.size():
 		var option: Dictionary = growth.options[i]
 		var effective := player.combat.stats.effective_increase(option.stat, option.value)
-		_button("%s · 등급 %d · +%g (적용 +%g)" % [WaveGrowth.NAMES[option.stat], option.tier + 1, option.value, effective], func():
+		_button("%s · 등급 %d · +%.3f (적용 +%.3f)" % [WaveGrowth.NAMES[option.stat], option.tier + 1, option.value, effective], func():
 			if growth.choose(player, i):
-				RunState.checkpoint_requested.emit(&"growth_choose")
-				_show_growth())
+				if _save("growth"):
+					_show_growth())
 	_button("새로고침 · %d" % growth.cost(), func():
 		if growth.refresh():
-			RunState.checkpoint_requested.emit(&"growth_refresh")
-			_show_growth(), RunState.currency >= growth.cost())
+			if _save("growth"):
+				_show_growth(), RunState.currency >= growth.cost())
 
 func _show_shop() -> void:
 	_reset_actions("웨이브 %d 상점" % RunState.wave)
@@ -212,6 +291,13 @@ func _show_shop() -> void:
 		_button("%s · %d" % [item_name, offer.price], func():
 			if shop.buy(i):
 				_shop_changed(&"purchase"), shop.can_buy(offer))
+		if offer.category == 1 and shop.banish_left > 0:
+			_button("제거 · 남은 %d회" % shop.banish_left, func():
+				_reset_actions("같은 아이템을 이번 게임 상점에서 모두 제거합니다")
+				_button("제거 확정", func():
+					if shop.banish(i):
+						_shop_changed(&"banish"))
+				_button("취소", _show_shop))
 		_button("잠금 해제" if offer.locked else "잠금", func():
 			shop.toggle_lock(i)
 			_shop_changed(&"lock"))
@@ -242,7 +328,75 @@ func _show_shop() -> void:
 
 func _shop_changed(action: StringName) -> void:
 	RunState.checkpoint_requested.emit(action)
-	_show_shop()
+	if _save("shop"):
+		_show_shop()
+
+func _save(kind: String) -> bool:
+	RunState.track_stats(player)
+	RunState.record_holdings(player, shop.owned)
+	var data := RunCheckpoint.capture(self, kind)
+	save_failed = not MetaProgress.save_active(data)
+	if save_failed:
+		pending_save = data
+		var committed: Dictionary = MetaProgress.active
+		if not committed.is_empty() and committed.id == run_id and RunCheckpoint.valid(committed):
+			RunCheckpoint.restore(self, committed)
+		get_tree().paused = true
+		_reset_actions("저장 실패 · 다시 시도하세요")
+		_button("저장 재시도", func():
+			if MetaProgress.save_active(pending_save):
+				RunCheckpoint.restore(self, pending_save)
+				pending_save.clear()
+				save_failed = false
+				_resume_screen())
+	return not save_failed
+
+func _process(delta: float) -> void:
+	if not menu_paused and not save_failed and phase in [Phase.GROWTH, Phase.SHOP]:
+		RunState.elapsed += delta
+
+func _show_pause() -> void:
+	if save_failed or phase == Phase.RESULT:
+		return
+	get_tree().paused = true
+	menu_paused = true
+	_reset_actions("일시정지")
+	_button("계속하기", _resume_screen)
+	_button("저장 후 나가기" + (" · 웨이브 시작부터 복구" if phase == Phase.FIGHT else ""), func():
+		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
+	_button("포기", func():
+		_reset_actions("현재 게임을 포기하고 정산합니다")
+		_button("포기 확정", func():
+			RunState.battle_active = false
+			wave_director.stop()
+			_cleanup(false)
+			_finish(&"abandon"))
+		_button("취소", _show_pause))
+
+func _resume_screen() -> void:
+	menu_paused = false
+	actions.get_parent().hide()
+	match phase:
+		Phase.GROWTH:
+			_show_growth()
+		Phase.SHOP:
+			_show_shop()
+		_:
+			get_tree().paused = false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(actions) and phase != Phase.RESULT:
+		_show_pause()
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, CombatArena.SIZE), Color("#202d36"))
+
+func _record_stat_change() -> void:
+	if RunState.active and not restoring_checkpoint and phase != Phase.SHOP:
+		RunState.track_stats(player)
+
+func _exit_tree() -> void:
+	for pickup in pending_pickups:
+		if is_instance_valid(pickup) and not pickup.is_inside_tree():
+			pickup.free()
+	pending_pickups.clear()

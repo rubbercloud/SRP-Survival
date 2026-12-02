@@ -69,3 +69,5 @@ enum Appearance { WEAPON, CHARACTER, OBJECT, SPIRIT, EFFECT }
 @export var use_common_stats_for_engineering := true
 @export var evolved := false
 @export var evolution_recipes: Array[Dictionary] = []
+@export var unlock_goals: Dictionary = {}
+@export var exclusive_character: StringName

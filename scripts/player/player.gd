@@ -33,7 +33,7 @@ func setup(character: CharacterData) -> void:
 		CombatStats.Stat.MOVE: (character.move_speed / 200.0 - 1.0) * 100.0,
 	})
 	# Apply permanent (Layer B) stat bonuses before the run starts.
-	UpgradeService.apply_permanent_stats(self)
+
 	combat.skills.install(self, character.skills)
 	health = max_health
 	health_changed.emit(health, max_health)

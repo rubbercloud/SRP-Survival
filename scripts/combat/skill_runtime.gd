@@ -24,33 +24,37 @@ func advance(actor: Node, delta: float) -> void:
 		elif skill.trigger == T.HEALTH:
 			_attempt(actor, actor, entry)
 
-func dispatch(actor: Node, trigger: int, other: Node = null) -> void:
+func dispatch(actor: Node, trigger: int, other: Node = null, origin: AttackSnapshot = null) -> void:
 	if _dispatching or actor.health <= 0:
 		return
 	_dispatching = true
 	for entry in entries:
 		if entry.skill.trigger == trigger:
-			_attempt(actor, other, entry)
+			_attempt(actor, other, entry, origin)
 	_dispatching = false
 
-func _attempt(actor: Node, other: Node, entry: Dictionary) -> void:
+func _attempt(actor: Node, other: Node, entry: Dictionary, origin: AttackSnapshot = null) -> void:
 	var skill: CombatSkill = entry.skill
 	var target := actor if skill.target == CombatSkill.Target.SELF else other
 	if not is_instance_valid(target) or target.health <= 0 or entry.cooldown > 0:
 		return
-	if actor.health > actor.max_health * skill.hp_fraction or randf() * 100 >= skill.chance:
+	if actor.health > actor.max_health * skill.hp_fraction or CombatRng.rng.randf() * 100 >= skill.chance:
 		return
 	entry.cooldown = maxf(0, skill.cooldown)
 	if skill.trigger == T.PASSIVE:
 		actor.combat.stats.set_source(entry.stat_source, skill.stat_modifiers)
-	_execute(actor, target, skill)
+	_execute(actor, target, skill, origin)
 
-func _execute(actor: Node, target: Node, skill: CombatSkill) -> void:
+func _execute(actor: Node, target: Node, skill: CombatSkill, origin: AttackSnapshot) -> void:
 	if skill.status_kind < 0:
 		return
 	var tick: AttackSnapshot
 	if skill.status_kind in [StatusEffects.Kind.BURN, StatusEffects.Kind.POISON]:
 		tick = AttackSnapshot.capture(actor, actor.combat, skill.periodic_element, skill.periodic_damage)
+		if origin != null and skill.trigger in [T.ATTACK, T.HIT, T.CRITICAL, T.KILL]:
+			tick.weapon_id = origin.weapon_id
+			tick.player_credit = origin.player_credit
+			tick.credit_run_id = origin.credit_run_id
 		tick.procs_allowed = false
 	target.combat.status.apply(skill.status_kind, skill.strength, skill.duration, tick)
 

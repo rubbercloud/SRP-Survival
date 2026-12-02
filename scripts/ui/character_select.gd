@@ -65,11 +65,49 @@ func _make_card(character: CharacterData) -> Control:
 		btn.theme_type_variation = &"PrimaryButton"
 		btn.pressed.connect(func(): _choose(character.id))
 	else:
-		btn.text = "Locked — Shop"
-		btn.disabled = true
+		btn.text = "해금 · %d" % MetaProgress.character_price(character)
+		btn.disabled = not MetaProgress.can_buy_character(character)
+		btn.pressed.connect(func():
+			if MetaProgress.buy_character(character):
+				currency_label.text = "영구 재화: %d" % MetaProgress.currency
+				_populate())
 	v.add_child(btn)
 	return card
 
 func _choose(id: StringName) -> void:
-	RunState.character_id = id
-	get_tree().change_scene_to_file(GAME)
+	var snapshot := MetaProgress.snapshot()
+	if snapshot.seal.size() > snapshot.seal_limit:
+		currency_label.text = "금지 목록을 허용 수량 이하로 조정하세요."
+		return
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "출전 설정"
+	var fields := VBoxContainer.new()
+	dialog.add_child(fields)
+	var difficulty := OptionButton.new()
+	for i in range(int(snapshot.difficulty) + 1):
+		difficulty.add_item(["보통", "어려움", "전문가", "악몽", "지옥"][i], i)
+	fields.add_child(difficulty)
+	var weapons := OptionButton.new()
+	var character := ContentRegistry.get_character(id)
+	var ids: Array[StringName] = character.starting_weapons.duplicate()
+	if ids.is_empty():
+		ids.append(character.starting_weapon_id)
+	var eligible: Array[StringName] = []
+	for weapon_id in ids:
+		var weapon := ContentRegistry.get_weapon(weapon_id)
+		if weapon == null or weapon.tier != 1:
+			continue
+		if (weapon.unlock_goals.is_empty() or snapshot.weapons.has(str(weapon_id))) and (weapon.exclusive_character == &"" or weapon.exclusive_character == id):
+			eligible.append(weapon_id)
+			weapons.add_item(weapon.display_name)
+	if eligible.is_empty():
+		eligible.append(&"script")
+		weapons.add_item("기본 무기")
+	fields.add_child(weapons)
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		RunState.character_id = id
+		RunState.difficulty = difficulty.get_selected_id()
+		RunState.starting_weapon = eligible[weapons.selected]
+		get_tree().change_scene_to_file(GAME))
+	dialog.popup_centered()

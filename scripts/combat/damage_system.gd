@@ -10,6 +10,11 @@ signal killed(attack: AttackSnapshot, target: Node)
 const T = CombatSkill.Trigger
 
 func _ready() -> void:
+	attacked.connect(func(attack):
+		if RunState.battle_active and attack.source_actor() is Player and attack.weapon_id != &"":
+			RunState.count("weapon_use:" + str(attack.weapon_id)))
+	health_damaged.connect(func(attack, target, amount): _record_damage(attack, target, amount, "damage"))
+	killed.connect(func(attack, target): _record_damage(attack, target, 1, "kills"))
 	attacked.connect(func(a): _source_skill(a, T.ATTACK))
 	hit.connect(func(a, target): _source_skill(a, T.HIT, target))
 	critical_hit.connect(func(a, target): _source_skill(a, T.CRITICAL, target))
@@ -20,11 +25,11 @@ func _ready() -> void:
 func _source_skill(attack: AttackSnapshot, trigger: int, target: Node = null) -> void:
 	var actor = attack.source_actor()
 	if attack.procs_allowed and is_instance_valid(actor):
-		actor.combat.skills.dispatch(actor, trigger, target)
+		actor.combat.skills.dispatch(actor, trigger, target, attack)
 
 func _target_skill(attack: AttackSnapshot, target: Node, trigger: int) -> void:
 	if attack.procs_allowed:
-		target.combat.skills.dispatch(target, trigger, attack.source_actor())
+		target.combat.skills.dispatch(target, trigger, attack.source_actor(), attack)
 
 static func armor_multiplier(armor: float) -> float:
 	if armor >= 0:
@@ -38,12 +43,12 @@ func resolve(attack: AttackSnapshot, target: Node, impact_multiplier: float = 1.
 	# Q07-EX03 suppresses every hit reaction during invulnerability.
 	if state.hit_immunity_remaining > 0:
 		return 0
-	if randf() * 100 < state.stats.value(CombatStats.Stat.DODGE):
+	if CombatRng.rng.randf() * 100 < state.stats.value(CombatStats.Stat.DODGE):
 		dodged.emit(attack, target)
 		return 0
 
 	var immune: bool = state.immunities.get(attack.element, false)
-	var critical := not immune and randf() * 100 < attack.crit_chance
+	var critical := not immune and CombatRng.rng.randf() * 100 < attack.crit_chance
 	var loss := 0.0
 	if not immune:
 		var resistance := clampf(float(state.resistance.get(attack.element, 0)), -50, 75)
@@ -74,6 +79,14 @@ func _try_lifesteal(attack: AttackSnapshot) -> void:
 		return
 	var state: CombatState = actor.combat
 	if state.lifesteal_remaining <= 0 and actor.health < actor.max_health:
-		if randf() * 100 < attack.lifesteal_chance:
+		if CombatRng.rng.randf() * 100 < attack.lifesteal_chance:
 			actor.heal(1)
 			state.lifesteal_remaining = 0.1
+
+func _record_damage(attack: AttackSnapshot, target: Node, amount: float, metric: String) -> void:
+	if not RunState.battle_active or not target is Enemy or not attack.player_credit or attack.credit_run_id != RunState.attribution_id:
+		return
+	RunState.count("%s:enemy:%s" % [metric, target.data.id], amount)
+	RunState.count("%s:element:%d" % [metric, attack.element], amount)
+	if attack.weapon_id != &"":
+		RunState.count("%s:weapon:%s" % [metric, attack.weapon_id], amount)

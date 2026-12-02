@@ -180,9 +180,9 @@ func _die() -> void:
 			_drop_xp()
 		if RunState.battle_active:
 			var profile: Array = EnemyData.PROFILES[data.tier]
-			var amount := data.currency_value if data.currency_value > 0 else randi_range(profile[9], profile[10])
+			var amount := data.currency_value if data.currency_value > 0 else CombatRng.rng.randi_range(profile[9], profile[10])
 			_drop_pickup("currency", amount)
-		RunState.register_kill()
+		RunState.register_kill(data)
 	died.emit(self)
 	retire()
 
@@ -212,7 +212,7 @@ func _drop_pickup(kind: String, amount: int) -> void:
 	pickup.queue_redraw()
 	pickup.pooled = true
 	pickup.global_position = global_position + Vector2(
-		randf_range(-12, 12), randf_range(-12, 12))
+		CombatRng.rng.randf_range(-12, 12), CombatRng.rng.randf_range(-12, 12))
 	pickup.reset_for_spawn(amount)
 	var scene := get_tree().current_scene
 	if scene.has_method("attach_pickup"):
@@ -241,7 +241,7 @@ func spawn_offspring(id: StringName, split: bool) -> void:
 		if _spawned_count >= data.offspring_total_limit or CombatGrid.membership.size() >= 299:
 			return
 		var child := CombatPool.acquire("enemy", scene) as Enemy
-		child.position = CombatArena.contain(global_position + Vector2(24, 0).rotated(randf() * TAU), body_radius)
+		child.position = CombatArena.contain(global_position + Vector2(24, 0).rotated(CombatRng.rng.randf() * TAU), body_radius)
 		child.pooled = true
 		child.offspring = true
 		child.rewards = data.offspring_rewards

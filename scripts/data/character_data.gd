@@ -39,3 +39,9 @@ extends Resource
 @export var skills: Array[CombatSkill] = []
 
 @export var starting_currency_bonus := 0
+@export var mastery_rewards: Array[int] = []
+@export var starting_weapons: Array[StringName] = []
+@export var unlock_base_cost := 10
+@export var unlock_mode := 0
+@export var unlock_goals: Dictionary = {}
+@export var unlock_requirements: Dictionary = {}
