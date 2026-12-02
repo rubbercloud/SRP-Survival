@@ -10,6 +10,8 @@ var _sources: Dictionary = {}
 var _totals := PackedFloat64Array([20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
 func set_source(source: StringName, modifiers: Dictionary) -> void:
+	if _sources.get(source) == modifiers:
+		return
 	_sources[source] = modifiers.duplicate()
 	_totals.fill(0)
 	_totals[Stat.MAX_HP] = 20

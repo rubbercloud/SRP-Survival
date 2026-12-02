@@ -42,3 +42,28 @@ enum FirePattern {
 @export var count: int = 1
 
 @export var icon: Texture2D
+
+enum AttackType { MELEE, PROJECTILE, AREA, CHAIN, ORBIT, EXPLOSION, TRAP, SUMMON }
+enum Appearance { WEAPON, CHARACTER, OBJECT, SPIRIT, EFFECT }
+
+@export var attack_type := AttackType.PROJECTILE
+@export var appearance := Appearance.WEAPON
+@export_range(1, 4) var tier := 1
+@export var traits: Array[int] = []
+@export var next_tier_id: StringName
+@export var evolution_ids: Array[StringName] = []
+@export var radius := 0.0
+@export var cone_angle := 90.0
+@export var homing := 0.0
+@export var penetration := 0
+@export var penetration_multiplier := 1.0
+@export var chain_jumps := 2
+@export var rehit_interval := 0.5
+@export var lifetime := 0.0
+@export var entity_limit := 2
+@export var engineering_coefficient := 0.0
+
+@export var character_scale := 0.65
+@export var summon_hp := 1.0
+@export var summon_speed := 200.0
+@export var use_common_stats_for_engineering := true

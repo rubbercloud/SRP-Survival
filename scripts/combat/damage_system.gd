@@ -7,16 +7,35 @@ signal health_damaged(attack: AttackSnapshot, target: Node, amount: float)
 signal dodged(attack: AttackSnapshot, target: Node)
 signal killed(attack: AttackSnapshot, target: Node)
 
+const T = CombatSkill.Trigger
+
+func _ready() -> void:
+	attacked.connect(func(a): _source_skill(a, T.ATTACK))
+	hit.connect(func(a, target): _source_skill(a, T.HIT, target))
+	critical_hit.connect(func(a, target): _source_skill(a, T.CRITICAL, target))
+	killed.connect(func(a, target): _source_skill(a, T.KILL, target))
+	health_damaged.connect(func(a, target, _amount): _target_skill(a, target, T.HURT))
+	dodged.connect(func(a, target): _target_skill(a, target, T.DODGE))
+
+func _source_skill(attack: AttackSnapshot, trigger: int, target: Node = null) -> void:
+	var actor = attack.source_actor()
+	if attack.procs_allowed and is_instance_valid(actor):
+		actor.combat.skills.dispatch(actor, trigger, target)
+
+func _target_skill(attack: AttackSnapshot, target: Node, trigger: int) -> void:
+	if attack.procs_allowed:
+		target.combat.skills.dispatch(target, trigger, attack.source_actor())
+
 static func armor_multiplier(armor: float) -> float:
 	if armor >= 0:
 		return 15.0 / (15.0 + armor)
 	return 1.0 + absf(armor) / (15.0 + absf(armor))
 
-func resolve(attack: AttackSnapshot, target: Node) -> float:
+func resolve(attack: AttackSnapshot, target: Node, impact_multiplier: float = 1.0) -> float:
 	if target.health <= 0:
 		return 0
 	var state: CombatState = target.combat
-	# Suppress hit dispatch here until invulnerability's proc rule is decided.
+	# Q07-EX03 suppresses every hit reaction during invulnerability.
 	if state.hit_immunity_remaining > 0:
 		return 0
 	if randf() * 100 < state.stats.value(CombatStats.Stat.DODGE):
@@ -28,13 +47,12 @@ func resolve(attack: AttackSnapshot, target: Node) -> float:
 	var loss := 0.0
 	if not immune:
 		var resistance := clampf(float(state.resistance.get(attack.element, 0)), -50, 75)
-		var damage := attack.base_damage * (attack.crit_multiplier if critical else 1.0)
+		var damage := impact_multiplier * attack.base_damage * (attack.crit_multiplier if critical else 1.0)
 		damage *= attack.element_multiplier * CombatElements.multiplier(attack.element, state.element)
 		damage *= (1 - resistance / 100.0) * armor_multiplier(state.stats.value(CombatStats.Stat.ARMOR))
-		damage = maxf(1, damage)
-		var absorbed := minf(state.shield, damage)
-		state.shield -= absorbed
-		loss = minf(target.health, damage - absorbed)
+		damage *= attack.weakness_multiplier * (1.0 + state.status.strongest(StatusEffects.Kind.VULNERABLE) / 100.0)
+		damage = state.status.absorb(maxf(1, damage))
+		loss = minf(target.health, damage)
 		if loss > 0:
 			state.hit_immunity_remaining = state.hit_immunity_duration
 			target.apply_health_damage(loss)
@@ -51,7 +69,7 @@ func resolve(attack: AttackSnapshot, target: Node) -> float:
 	return loss
 
 func _try_lifesteal(attack: AttackSnapshot) -> void:
-	var actor = attack.source.get_ref()
+	var actor = attack.source_actor()
 	if not is_instance_valid(actor) or actor.health <= 0 or not actor.has_method("heal"):
 		return
 	var state: CombatState = actor.combat

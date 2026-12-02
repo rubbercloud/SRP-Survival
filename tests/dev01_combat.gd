@@ -30,7 +30,7 @@ func _run() -> void:
 	_check_damage()
 	if failures == 0:
 		print("DEV 01 PASS: stats, 49 matchups, input, motion, targeting, projectile, pursuit and damage")
-	get_tree().quit(1 if failures else 0)
+	get_tree().quit.call_deferred(1 if failures else 0)
 
 func _expect(condition: bool, label: String) -> void:
 	if not condition:
@@ -120,7 +120,6 @@ func _check_motion_and_fire() -> void:
 		var hp: float = enemy.health
 		projectile._on_body_entered(enemy)
 		_expect(enemy.health < hp, "projectile applies damage")
-		projectile.queue_free()
 
 func _check_damage() -> void:
 	player.combat.stats.set_source(&"test", {S.DAMAGE: 25, S.MELEE: 2, S.RANGED: 3,
@@ -150,10 +149,11 @@ func _check_damage() -> void:
 	_eq(events.hit, hit_count + 1, "immune hit event")
 	_eq(events.damage, damage_count, "immune has no HP damage event")
 	enemy.combat.immunities.clear()
-	enemy.combat.shield = 100
+	enemy.combat.status.apply(StatusEffects.Kind.SHIELD, 100)
 	_eq(DamageSystem.resolve(attack, enemy), 0, "full shield")
 	_eq(player.health, 6, "no healing on full shield")
-	enemy.combat.shield = 60
+	enemy.combat.status.entries.clear()
+	enemy.combat.status.apply(StatusEffects.Kind.SHIELD, 60)
 	_eq(DamageSystem.resolve(attack, enemy), 3.28125, "partial shield")
 	_eq(player.health, 6, "lifesteal global cooldown")
 	player.combat.advance(0.1)
@@ -170,10 +170,11 @@ func _check_damage() -> void:
 	var incoming := AttackSnapshot.capture(enemy, enemy.combat, E.DARK, 0.1)
 	player.combat.resistance[E.DARK] = 999
 	player.combat.stats.set_source(&"test", {S.ARMOR: 1000})
-	player.combat.shield = 2
+	player.combat.status.apply(StatusEffects.Kind.SHIELD, 2)
 	_eq(DamageSystem.resolve(incoming, player), 0, "shield fully absorbs minimum")
 	_eq(player.combat.hit_immunity_remaining, 0, "full shield gives no immunity")
-	player.combat.shield = 0.25
+	player.combat.status.entries.clear()
+	player.combat.status.apply(StatusEffects.Kind.SHIELD, 0.25)
 	_eq(DamageSystem.resolve(incoming, player), 0.75, "minimum before shield")
 	_eq(player.combat.hit_immunity_remaining, 0.5, "player immunity duration")
 	player.combat.advance(0.49)

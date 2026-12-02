@@ -23,6 +23,8 @@ config/icon="res://icon.svg"
 [autoload]
 
 DamageSystem="*res://scripts/combat/damage_system.gd"
+CombatGrid="*res://scripts/combat/combat_grid.gd"
+CombatPool="*res://scripts/combat/combat_pool.gd"
 
 ContentRegistry="*res://scripts/systems/content_registry.gd"
 MetaProgress="*res://scripts/systems/meta_progress.gd"

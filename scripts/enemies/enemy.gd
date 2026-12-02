@@ -13,9 +13,17 @@ const EnemyProjectileScene := preload("res://scenes/enemies/enemy_projectile.tsc
 
 ## Hard cap so the GROW behavior (Memory Leak) can't grow to infinity.
 const MAX_GROWTH := 3.0
-## Safety cap so DUPLICATE (Ticket) can't exponentially fill the screen.
-const MAX_ENEMIES := 150
 
+var ai := EnemyAI.new()
+var body_radius := 12.0
+var max_health: float
+var offspring := false
+var rewards := true
+var lifetime := INF
+var _spawned_count := 0
+var _summons: Dictionary = {}
+var _knockback := Vector2.ZERO
+var _returning := false
 var data: EnemyData
 var health: float
 var current_speed: float
@@ -34,24 +42,73 @@ var combat := CombatState.new()
 var _contact_remaining := 0.0
 
 func setup(enemy_data: EnemyData, player: Node2D, stat_scale: float = 1.0) -> void:
-	data = enemy_data
+	data = enemy_data.resolved()
+	combat = CombatState.new()
+	ai = EnemyAI.new()
+	ai.set_actions(data.actions)
+	ai.decision_clock = fmod(get_instance_id() * 0.013, 0.1)
+	_age = 0
+	_growth = 1
+	_spawned_count = 0
+	_summons.clear()
+	_returning = false
+	_touching_player = false
+	_contact_remaining = 0
+	_knockback = Vector2.ZERO
+	_sprite.scale = Vector2.ONE
+	var profile: Array = EnemyData.PROFILES[data.tier]
+	body_radius = profile[7]
+	combat.stats.set_source(&"tier", {CombatStats.Stat.ARMOR: profile[4]})
+	combat.status.resistance = profile[6]
+	combat.status.resistances = data.status_resistance
+	combat.status.immunities = data.status_immunities
+	combat.resistance = data.resistance.duplicate()
+	combat.immunities = data.immunities.duplicate()
+	for collider in [$CollisionShape2D, $HitBox/CollisionShape2D]:
+		var shape := CircleShape2D.new()
+		shape.radius = body_radius
+		collider.shape = shape
 	_player = player
 	_stat_scale = stat_scale
-	health = enemy_data.max_health * stat_scale
+	max_health = data.max_health * stat_scale
+	health = max_health
 	combat.element = enemy_data.element
-	current_speed = enemy_data.move_speed
+	combat.skills.install(self, enemy_data.skills)
+	CombatGrid.track(self)
+	current_speed = data.move_speed
 	_attack_timer = enemy_data.attack_cooldown  # ranged: don't fire on spawn
 
 func _physics_process(delta: float) -> void:
 	if health <= 0 or not is_instance_valid(_player):
 		return
+	lifetime -= delta
+	if lifetime <= 0:
+		retire()
+		return
+	combat.advance(delta, self)
+	if health <= 0 or combat.status.disabled():
+		return
 	_age += delta
 	# Default movement: chase the player. Behaviors may override velocity below.
 	var to_player := _player.global_position - global_position
 	velocity = to_player.normalized() * current_speed
-	_apply_behavior(delta, to_player)
+	if data.actions.is_empty() and data.phases.is_empty():
+		_apply_behavior(delta, to_player)
+	else:
+		ai.advance(self, _player, delta)
+	for other in CombatGrid.nearby(global_position, body_radius + 48):
+		if other != self:
+			var gap := global_position - other.global_position
+			var desired: float = body_radius + other.body_radius
+			if gap.length() < desired:
+				velocity += gap.normalized() * (desired - gap.length()) * 3
+	velocity *= maxf(0.2, 1 + combat.stats.value(CombatStats.Stat.MOVE) / 100)
+	velocity += _knockback
+	_knockback = _knockback.move_toward(Vector2.ZERO, 1000 * delta)
 	move_and_slide()
-	combat.advance(delta)
+	position = CombatArena.contain(position, body_radius)
+	queue_redraw()
+	CombatGrid.track(self)
 	_contact_remaining = maxf(0, _contact_remaining - delta)
 	if _touching_player and _contact_remaining <= 0 and data.contact_damage > 0:
 		_contact_remaining = data.contact_interval
@@ -80,7 +137,7 @@ func _apply_behavior(delta: float, to_player: Vector2) -> void:
 			current_speed = min(data.hunt_max_speed,
 				current_speed + data.hunt_acceleration * delta)
 		EnemyData.Behavior.BOSS:
-			_boss_phase(delta)
+			pass
 		EnemyData.Behavior.RANGED:
 			_ranged_behavior(delta, to_player)
 
@@ -106,11 +163,6 @@ func _fire_at_player(dir: Vector2) -> void:
 	get_tree().current_scene.add_child(p)
 	p.global_position = global_position
 
-func _boss_phase(_delta: float) -> void:
-	# TODO(contributors): Ransomware phases (lock part of the screen, etc.).
-	# MVP keeps it as a high-health chaser so the loop is complete.
-	pass
-
 func apply_health_damage(amount: float) -> void:
 	if health <= 0:
 		return
@@ -119,30 +171,83 @@ func apply_health_damage(amount: float) -> void:
 		_die()
 
 func _die() -> void:
-	for i in maxi(1, data.xp_value):
-		_drop_xp()
-	if data.currency_value > 0:
-		MetaProgress.add_currency(data.currency_value)
-	RunState.register_kill()
+	CombatGrid.remove(self)
+	combat.status.entries.clear()
+	if rewards:
+		if data.xp_value > 0:
+			_drop_xp()
+		if data.currency_value > 0:
+			MetaProgress.add_currency(data.currency_value)
+		RunState.register_kill()
 	died.emit(self)
-	queue_free()
+	retire()
+
+func retire() -> void:
+	if _returning:
+		return
+	_returning = true
+	health = 0
+	CombatGrid.remove(self)
+	combat.status.entries.clear()
+	if pooled:
+		CombatPool.release.call_deferred("enemy", self)
+	else:
+		queue_free()
+
+var pooled := false
 
 func _drop_xp() -> void:
-	var pickup := XpPickupScene.instantiate()
+	var pickup := CombatPool.acquire("xp", XpPickupScene) as XpPickup
+	pickup.pooled = true
 	pickup.global_position = global_position + Vector2(
 		randf_range(-12, 12), randf_range(-12, 12))
-	pickup.value = 1
+	pickup.reset_for_spawn(data.xp_value)
 	get_tree().current_scene.add_child.call_deferred(pickup)
 
 func _try_duplicate() -> void:
-	if get_tree().get_nodes_in_group("enemies").size() >= MAX_ENEMIES:
+	spawn_offspring(data.id, true)
+
+func spawn_offspring(id: StringName, split: bool) -> void:
+	if offspring:
+		return
+	var child_data := ContentRegistry.get_enemy(id)
+	if child_data == null:
 		return
 	var scene := load("res://scenes/enemies/enemy.tscn") as PackedScene
-	var copy := scene.instantiate()
-	copy.position = CombatArena.contain(global_position + Vector2(
-		randf_range(-24, 24), randf_range(-24, 24)), 16)
-	get_tree().current_scene.add_child(copy)
-	copy.setup(data, _player, _stat_scale)
+	for summon in _summons.keys():
+		if not CombatGrid.membership.has(summon) or summon.combat != _summons[summon].get_ref():
+			_summons.erase(summon)
+	if not split and _summons.size() >= 3:
+		return
+	var count := 2 if split else 1
+	for i in count:
+		if _spawned_count >= data.offspring_total_limit or CombatGrid.membership.size() >= 299:
+			return
+		var child := CombatPool.acquire("enemy", scene) as Enemy
+		child.position = CombatArena.contain(global_position + Vector2(24, 0).rotated(randf() * TAU), body_radius)
+		child.pooled = true
+		child.offspring = true
+		child.rewards = data.offspring_rewards
+		child.lifetime = INF if split else 12.0
+		get_tree().current_scene.add_child(child)
+		child.setup(child_data, _player, _stat_scale)
+		_spawned_count += 1
+		if not split:
+			_summons[child] = weakref(child.combat)
+
+func note_phase_event(event_id: StringName) -> void:
+	ai.events[event_id] = true
+
+func knock_back(impulse: Vector2) -> void:
+	_knockback += impulse * (1.0 - EnemyData.PROFILES[data.tier][5] / 100.0)
+
+func _draw() -> void:
+	if ai.state == EnemyAI.State.TELEGRAPH:
+		draw_arc(to_local(ai.aim), ai.current.radius, 0, TAU, 32, Color.ORANGE_RED, 2)
+	var index := 0
+	for entry in combat.status.entries:
+		draw_circle(Vector2(index * 7 - 14, -body_radius - 8), 3, Color.from_hsv(entry.kind / 10.0, 0.75, 1))
+		index += 1
 
 ## Player contact tracking (connected from the HitBox in the scene).
 func _on_hit_box_body_entered(body: Node) -> void:
@@ -152,3 +257,10 @@ func _on_hit_box_body_entered(body: Node) -> void:
 func _on_hit_box_body_exited(body: Node) -> void:
 	if body is Player:
 		_touching_player = false
+
+func heal(amount: float) -> void:
+	if health > 0:
+		health = minf(max_health, health + amount)
+
+func _exit_tree() -> void:
+	CombatGrid.remove(self)

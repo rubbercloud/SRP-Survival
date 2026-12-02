@@ -35,3 +35,5 @@ extends Resource
 ## Set true once the character is balanced enough to expose to players.
 ## Unfinished contributions can sit in the repo as unlocked = false.
 @export var unlocked_by_default: bool = true
+
+@export var skills: Array[CombatSkill] = []

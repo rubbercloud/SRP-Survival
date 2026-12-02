@@ -1,0 +1,55 @@
+class_name SkillRuntime
+extends RefCounted
+
+const T = CombatSkill.Trigger
+var entries: Array[Dictionary] = []
+var _dispatching := false
+
+func install(actor: Node, skills: Array[CombatSkill]) -> void:
+	for skill in skills:
+		var index := entries.size()
+		entries.append({"skill": skill, "cooldown": 0.0, "clock": maxf(0.1, skill.interval)})
+		if skill.trigger == T.PASSIVE:
+			_attempt(actor, actor, entries[index])
+
+func advance(actor: Node, delta: float) -> void:
+	for entry in entries:
+		entry.cooldown = maxf(0, entry.cooldown - delta)
+		var skill: CombatSkill = entry.skill
+		if skill.trigger == T.PERIODIC:
+			entry.clock -= delta
+			if entry.clock <= 0:
+				entry.clock += maxf(0.1, skill.interval)
+				_attempt(actor, actor, entry)
+		elif skill.trigger == T.HEALTH:
+			_attempt(actor, actor, entry)
+
+func dispatch(actor: Node, trigger: int, other: Node = null) -> void:
+	if _dispatching or actor.health <= 0:
+		return
+	_dispatching = true
+	for entry in entries:
+		if entry.skill.trigger == trigger:
+			_attempt(actor, other, entry)
+	_dispatching = false
+
+func _attempt(actor: Node, other: Node, entry: Dictionary) -> void:
+	var skill: CombatSkill = entry.skill
+	var target := actor if skill.target == CombatSkill.Target.SELF else other
+	if not is_instance_valid(target) or target.health <= 0 or entry.cooldown > 0:
+		return
+	if actor.health > actor.max_health * skill.hp_fraction or randf() * 100 >= skill.chance:
+		return
+	entry.cooldown = maxf(0, skill.cooldown)
+	if skill.trigger == T.PASSIVE:
+		actor.combat.stats.set_source(StringName("skill_%d" % entries.find(entry)), skill.stat_modifiers)
+	_execute(actor, target, skill)
+
+func _execute(actor: Node, target: Node, skill: CombatSkill) -> void:
+	if skill.status_kind < 0:
+		return
+	var tick: AttackSnapshot
+	if skill.status_kind in [StatusEffects.Kind.BURN, StatusEffects.Kind.POISON]:
+		tick = AttackSnapshot.capture(actor, actor.combat, skill.periodic_element, skill.periodic_damage)
+		tick.procs_allowed = false
+	target.combat.status.apply(skill.status_kind, skill.strength, skill.duration, tick)

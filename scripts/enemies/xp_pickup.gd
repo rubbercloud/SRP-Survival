@@ -6,12 +6,20 @@ extends Area2D
 @export var value: int = 1
 @export var attract_speed: float = 320.0
 
+var pooled := false
+var _collected := false
 var _target: Node2D
 var _attracted: bool = false
 
 func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	add_to_group("xp")
+
+func reset_for_spawn(amount: int) -> void:
+	value = amount
+	_target = null
+	_attracted = false
+	_collected = false
 
 func attract_to(player: Node2D) -> void:
 	_target = player
@@ -23,6 +31,11 @@ func _physics_process(delta: float) -> void:
 			_target.global_position, attract_speed * delta)
 
 func _on_body_entered(body: Node) -> void:
-	if body is Player:
+	if body is Player and not _collected:
+		_collected = true
 		RunState.add_xp(value)
-		queue_free()
+		_target = null
+		if pooled:
+			CombatPool.release.call_deferred("xp", self)
+		else:
+			queue_free()

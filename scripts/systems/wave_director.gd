@@ -57,7 +57,14 @@ func _spawn_batch() -> void:
 			_spawn_enemy(data)
 
 func _spawn_enemy(data: EnemyData) -> void:
-	var enemy := EnemyScene.instantiate()
+	var limit := 300 if data.behavior == EnemyData.Behavior.BOSS or data.tier >= EnemyData.Tier.MID_BOSS else 299
+	if CombatGrid.membership.size() >= limit:
+		return
+	var enemy := CombatPool.acquire("enemy", EnemyScene) as Enemy
+	enemy.pooled = true
+	enemy.offspring = false
+	enemy.rewards = true
+	enemy.lifetime = INF
 	enemy.global_position = _random_ring_position()
 	get_tree().current_scene.add_child(enemy)
 	enemy.setup(data, _player, _stat_scale())

@@ -34,6 +34,7 @@ func setup(character: CharacterData) -> void:
 	})
 	# Apply permanent (Layer B) stat bonuses before the run starts.
 	UpgradeService.apply_permanent_stats(self)
+	combat.skills.install(self, character.skills)
 	health = max_health
 	health_changed.emit(health, max_health)
 	if magnet != null:
@@ -44,11 +45,12 @@ func setup(character: CharacterData) -> void:
 func _physics_process(delta: float) -> void:
 	if read_movement_input.is_valid():
 		input_direction = read_movement_input.call()
-	velocity = input_direction.limit_length(1.0) * combat.stats.move_speed()
+	velocity = Vector2.ZERO if combat.status.disabled() else input_direction.limit_length(1.0) * combat.stats.move_speed()
 	move_and_slide()
 	position = CombatArena.contain(position, collision_radius)
-	combat.advance(delta)
+	combat.advance(delta, self)
 	advance_regen(delta)
+	queue_redraw()
 
 func advance_regen(delta: float) -> void:
 	var interval := combat.stats.regen_interval()
@@ -66,6 +68,7 @@ func apply_health_damage(amount: float) -> void:
 	health = max(0.0, health - amount)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
+		combat.status.entries.clear()
 		died.emit()
 
 func heal(amount: float) -> void:
@@ -85,3 +88,10 @@ func _set_magnet_radius(r: float) -> void:
 	var shape := magnet.get_node_or_null("CollisionShape2D")
 	if shape != null and shape.shape is CircleShape2D:
 		shape.shape.radius = r
+
+func _draw() -> void:
+	var shown := {}
+	for entry in combat.status.entries:
+		if not shown.has(entry.kind):
+			draw_circle(Vector2(shown.size() * 7 - 14, -24), 3, Color.from_hsv(entry.kind / 10.0, 0.75, 1))
+			shown[entry.kind] = true

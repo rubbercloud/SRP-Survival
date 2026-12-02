@@ -71,3 +71,37 @@ enum Behavior {
 @export var attack_cooldown: float = 1.5
 ## RANGED: speed of the enemy's projectile in px/s.
 @export var projectile_speed: float = 320.0
+
+@export var skills: Array[CombatSkill] = []
+
+enum Tier { NORMAL, ENHANCED, ELITE, MID_BOSS, FINAL_BOSS }
+const PROFILES := [
+	[10,2,90,0.5,0,0,0,12,1,1,3],
+	[30,4,110,0.5,0,20,10,16,3,3,8],
+	[100,6,80,1.0,2,50,30,24,10,10,20],
+	[500,10,75,0.0,5,80,60,36,50,50,50],
+	[2000,15,90,0.0,10,100,80,48,150,100,100],
+]
+@export var tier: Tier
+@export var use_tier_profile := false
+@export var actions: Array[EnemyAction] = []
+@export var phases: Array[BossPhase] = []
+@export var resistance: Dictionary = {}
+@export var immunities: Dictionary = {}
+@export var status_resistance: Dictionary = {}
+@export var status_immunities: Dictionary = {}
+@export var offspring_total_limit := 3
+@export var offspring_rewards := true
+
+func resolved() -> EnemyData:
+	if not use_tier_profile:
+		return self
+	var copy := duplicate() as EnemyData
+	var profile: Array = PROFILES[tier]
+	copy.max_health = profile[0]
+	copy.contact_damage = profile[1]
+	copy.move_speed = profile[2]
+	if profile[3] > 0:
+		copy.contact_interval = profile[3]
+	copy.xp_value = profile[8]
+	return copy
