@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"angry_user"
+display_name = "Angry User"
+behavior = 0
+max_health = 34.0
+move_speed = 85.0
+contact_damage = 12.0
+xp_value = 5
+currency_value = 1
+spawn_weight = 1.2

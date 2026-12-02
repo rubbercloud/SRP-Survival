@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"perm_starting_health"
+display_name = "On-Call Stipend"
+description = "+10 starting max health on all future runs. (per tier)"
+layer = 1
+effect = 6
+value = 10.0
+is_percent = false
+cost = 60
+max_level = 5

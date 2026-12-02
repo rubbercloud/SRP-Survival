@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"legacy_code"
+display_name = "Legacy Code"
+behavior = 0
+max_health = 110.0
+move_speed = 28.0
+contact_damage = 4.0
+xp_value = 8
+currency_value = 2
+spawn_weight = 0.6

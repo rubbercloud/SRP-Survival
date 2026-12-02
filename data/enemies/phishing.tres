@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"phishing"
+display_name = "Phishing"
+behavior = 5
+max_health = 6.0
+move_speed = 75.0
+contact_damage = 2.0
+xp_value = 3
+currency_value = 1
+spawn_weight = 1.5
+attack_range = 320.0
+projectile_damage = 8.0
+attack_cooldown = 1.6
+projectile_speed = 300.0

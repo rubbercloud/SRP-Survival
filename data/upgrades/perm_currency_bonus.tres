@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"perm_currency_bonus"
+display_name = "Billable Hours"
+description = "+10% coins earned per run. (per tier)"
+layer = 1
+effect = 11
+value = 0.10
+is_percent = true
+cost = 40
+max_level = 5

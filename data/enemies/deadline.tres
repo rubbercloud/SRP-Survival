@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deadline"
+display_name = "Deadline"
+behavior = 3
+max_health = 16.0
+move_speed = 70.0
+contact_damage = 7.0
+xp_value = 4
+currency_value = 1
+spawn_weight = 1.0
+hunt_acceleration = 12.0
+hunt_max_speed = 320.0

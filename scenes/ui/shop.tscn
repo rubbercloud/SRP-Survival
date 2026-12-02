@@ -1,0 +1,70 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/shop.gd" id="1"]
+
+[node name="Shop" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.047, 0.075, 0.133, 1)
+
+[node name="TopBar" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 28.0
+offset_right = -28.0
+offset_bottom = 150.0
+theme_override_constants/separation = 6
+
+[node name="Tag" type="Label" parent="TopBar"]
+theme_override_colors/font_color = Color(1, 0.69, 0.125, 1)
+theme_override_font_sizes/font_size = 18
+text = "META / SHOP"
+
+[node name="Row" type="HBoxContainer" parent="TopBar"]
+
+[node name="Title" type="Label" parent="TopBar/Row"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 38
+text = "Upgrade Shop"
+
+[node name="CurrencyLabel" type="Label" parent="TopBar/Row"]
+theme_override_colors/font_color = Color(1, 0.69, 0.125, 1)
+theme_override_font_sizes/font_size = 26
+text = "Coins: 0"
+vertical_alignment = 1
+
+[node name="AccentLine" type="ColorRect" parent="TopBar"]
+custom_minimum_size = Vector2(120, 4)
+size_flags_horizontal = 0
+color = Color(0.31, 0.486, 1, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = 158.0
+offset_right = -28.0
+offset_bottom = -96.0
+
+[node name="List" type="VBoxContainer" parent="Scroll"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="BackButton" type="Button" parent="."]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -78.0
+offset_right = 110.0
+offset_bottom = -24.0
+text = "Back"
