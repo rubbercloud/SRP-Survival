@@ -4,14 +4,14 @@ extends Area2D
 
 var _direction: Vector2 = Vector2.RIGHT
 var _speed: float = 500.0
-var _damage: float = 5.0
+var _attack: AttackSnapshot
 var _max_distance: float = 400.0
 var _traveled: float = 0.0
 
-func setup(direction: Vector2, speed: float, damage: float, max_distance: float) -> void:
+func setup(direction: Vector2, speed: float, attack: AttackSnapshot, max_distance: float) -> void:
 	_direction = direction
 	_speed = speed
-	_damage = damage
+	_attack = attack
 	_max_distance = max_distance if max_distance > 0.0 else 99999.0
 
 func _ready() -> void:
@@ -32,6 +32,6 @@ func _on_area_entered(area: Node) -> void:
 	_try_hit(area)
 
 func _try_hit(node: Node) -> void:
-	if node.is_in_group("enemies") and node.has_method("take_damage"):
-		node.take_damage(_damage)
+	if not is_queued_for_deletion() and node.is_in_group("enemies") and node.health > 0:
+		DamageSystem.resolve(_attack, node)
 		queue_free()

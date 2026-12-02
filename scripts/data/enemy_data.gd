@@ -23,6 +23,8 @@ enum Behavior {
 ## Tank    -> LOW contact_damage but HIGH health (lots of stamina).
 ## Filler  -> low everything, arrives in swarms.
 
+@export var element: CombatElements.Element = CombatElements.Element.UNSET
+
 @export var id: StringName = &""
 @export var display_name: String = "Unnamed"
 
@@ -32,8 +34,9 @@ enum Behavior {
 @export var max_health: float = 10.0
 @export var move_speed: float = 60.0
 
-## Touch damage dealt to the player on contact, per second.
+## Touch damage dealt to the player per contact hit.
 @export var contact_damage: float = 5.0
+@export var contact_interval := 0.5
 
 ## Experience dropped on death.
 @export var xp_value: int = 1

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"deadline"
 display_name = "Deadline"
 behavior = 3

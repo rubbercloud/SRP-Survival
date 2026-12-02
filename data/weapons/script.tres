@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 5
 id = &"script"
 display_name = "Script"
 fire_pattern = 0

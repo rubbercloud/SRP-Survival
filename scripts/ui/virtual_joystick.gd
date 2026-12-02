@@ -21,19 +21,19 @@ func get_direction() -> Vector2:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		if event.pressed:
+		if event.pressed and not _active:
 			_active = true
 			_touch_index = event.index
 			_origin = event.position
 			_current = event.position
-		elif event.index == _touch_index:
+		elif not event.pressed and event.index == _touch_index:
 			_active = false
 			_touch_index = -1
 	elif event is InputEventScreenDrag and event.index == _touch_index:
 		_current = event.position
 	# Mouse fallback for desktop testing.
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT and _touch_index == -1:
 			_active = event.pressed
 			if event.pressed:
 				_origin = event.position

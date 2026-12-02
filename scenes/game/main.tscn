@@ -19,9 +19,10 @@ corner_radius_bottom_left = 6
 script = ExtResource("1")
 
 [node name="Player" parent="." instance=ExtResource("2")]
-position = Vector2(360, 640)
+position = Vector2(360, 360)
 
-[node name="Camera2D" type="Camera2D" parent="Player"]
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(360, 440)
 
 [node name="WaveDirector" type="Node" parent="."]
 script = ExtResource("3")

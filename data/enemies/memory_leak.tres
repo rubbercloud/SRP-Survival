@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"memory_leak"
 display_name = "Memory Leak"
 behavior = 2

@@ -30,16 +30,20 @@ var _touching_player: bool = false
 
 @onready var _sprite: Node2D = $Visual
 
+var combat := CombatState.new()
+var _contact_remaining := 0.0
+
 func setup(enemy_data: EnemyData, player: Node2D, stat_scale: float = 1.0) -> void:
 	data = enemy_data
 	_player = player
 	_stat_scale = stat_scale
 	health = enemy_data.max_health * stat_scale
+	combat.element = enemy_data.element
 	current_speed = enemy_data.move_speed
 	_attack_timer = enemy_data.attack_cooldown  # ranged: don't fire on spawn
 
 func _physics_process(delta: float) -> void:
-	if _player == null or not is_instance_valid(_player):
+	if health <= 0 or not is_instance_valid(_player):
 		return
 	_age += delta
 	# Default movement: chase the player. Behaviors may override velocity below.
@@ -47,9 +51,16 @@ func _physics_process(delta: float) -> void:
 	velocity = to_player.normalized() * current_speed
 	_apply_behavior(delta, to_player)
 	move_and_slide()
-	# Continuous contact damage while overlapping the player.
-	if _touching_player and _player.has_method("take_damage"):
-		_player.take_damage(data.contact_damage * _growth * _stat_scale * delta)
+	combat.advance(delta)
+	_contact_remaining = maxf(0, _contact_remaining - delta)
+	if _touching_player and _contact_remaining <= 0 and data.contact_damage > 0:
+		_contact_remaining = data.contact_interval
+		DamageSystem.resolve(_capture_attack(data.contact_damage * _growth * _stat_scale), _player)
+
+func _capture_attack(damage: float) -> AttackSnapshot:
+	var attack := AttackSnapshot.capture(self, combat, combat.element, damage)
+	DamageSystem.attacked.emit(attack)
+	return attack
 
 ## Dispatches to the behavior selected in data. Each branch is intentionally
 ## small; complex bosses get their own scene that extends this.
@@ -90,7 +101,7 @@ func _ranged_behavior(delta: float, to_player: Vector2) -> void:
 
 func _fire_at_player(dir: Vector2) -> void:
 	var p := EnemyProjectileScene.instantiate()
-	p.setup(dir, data.projectile_speed, data.projectile_damage * _stat_scale,
+	p.setup(dir, data.projectile_speed, _capture_attack(data.projectile_damage * _stat_scale),
 		data.attack_range * 1.4)
 	get_tree().current_scene.add_child(p)
 	p.global_position = global_position
@@ -100,8 +111,10 @@ func _boss_phase(_delta: float) -> void:
 	# MVP keeps it as a high-health chaser so the loop is complete.
 	pass
 
-func take_damage(amount: float) -> void:
-	health -= amount
+func apply_health_damage(amount: float) -> void:
+	if health <= 0:
+		return
+	health = maxf(0, health - amount)
 	if health <= 0.0:
 		_die()
 
@@ -119,15 +132,15 @@ func _drop_xp() -> void:
 	pickup.global_position = global_position + Vector2(
 		randf_range(-12, 12), randf_range(-12, 12))
 	pickup.value = 1
-	get_tree().current_scene.add_child(pickup)
+	get_tree().current_scene.add_child.call_deferred(pickup)
 
 func _try_duplicate() -> void:
 	if get_tree().get_nodes_in_group("enemies").size() >= MAX_ENEMIES:
 		return
 	var scene := load("res://scenes/enemies/enemy.tscn") as PackedScene
 	var copy := scene.instantiate()
-	copy.global_position = global_position + Vector2(
-		randf_range(-24, 24), randf_range(-24, 24))
+	copy.position = CombatArena.contain(global_position + Vector2(
+		randf_range(-24, 24), randf_range(-24, 24)), 16)
 	get_tree().current_scene.add_child(copy)
 	copy.setup(data, _player, _stat_scale)
 

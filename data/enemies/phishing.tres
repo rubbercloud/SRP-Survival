@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"phishing"
 display_name = "Phishing"
 behavior = 5

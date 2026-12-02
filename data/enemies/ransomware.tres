@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"ransomware"
 display_name = "Ransomware"
 behavior = 4

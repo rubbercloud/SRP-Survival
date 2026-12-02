@@ -69,7 +69,7 @@ func _spawn_boss() -> void:
 
 func _random_ring_position() -> Vector2:
 	var angle := randf() * TAU
-	return _player.global_position + Vector2.RIGHT.rotated(angle) * spawn_radius
+	return CombatArena.contain(_player.global_position + Vector2.RIGHT.rotated(angle) * spawn_radius, 16)
 
 ## Weighted random pick across all non-boss enemies in the registry.
 func _pick_weighted_enemy() -> EnemyData:

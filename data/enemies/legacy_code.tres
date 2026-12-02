@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"legacy_code"
 display_name = "Legacy Code"
 behavior = 0

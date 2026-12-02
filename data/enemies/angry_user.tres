@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"angry_user"
 display_name = "Angry User"
 behavior = 0

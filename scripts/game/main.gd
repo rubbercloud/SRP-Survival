@@ -24,13 +24,8 @@ func _ready() -> void:
 
 	RunState.start_run(character.id)
 	player.setup(character)
+	player.read_movement_input = read_movement_input
 	player.died.connect(_on_player_died)
-
-	# Make sure the player's camera is the active one (otherwise the view is
-	# centered on the world origin and the player ends up off-screen).
-	var cam := player.get_node_or_null("Camera2D")
-	if cam != null:
-		cam.make_current()
 
 	RunState.leveled_up.connect(_on_level_up)
 	RunState.run_ended.connect(_on_run_ended)
@@ -42,15 +37,14 @@ func _ready() -> void:
 	level_up_panel.visible = false
 	game_over_panel.visible = false
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not RunState.active:
 		return
 	RunState.elapsed += delta
 	# Feed input from the virtual joystick (mobile) or keyboard (desktop).
-	player.input_direction = _read_input()
 	_pull_nearby_xp()
 
-func _read_input() -> Vector2:
+func read_movement_input() -> Vector2:
 	if joystick != null and joystick.has_method("get_direction"):
 		var v: Vector2 = joystick.get_direction()
 		if v != Vector2.ZERO:
@@ -82,10 +76,13 @@ func _on_card_chosen(card: UpgradeData) -> void:
 	get_tree().paused = false
 
 func _on_player_died() -> void:
-	RunState.end_run()
+	RunState.end_run.call_deferred()
 
 func _on_run_ended(survived: float, earned: int) -> void:
 	get_tree().paused = true
 	if game_over_panel.has_method("show_result"):
 		game_over_panel.show_result(survived, earned)
 	game_over_panel.visible = true
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, CombatArena.SIZE), Color("#202d36"))

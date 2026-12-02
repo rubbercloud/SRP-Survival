@@ -19,12 +19,12 @@ static func apply_permanent_stats(player: Node) -> void:
 			continue
 		match u.effect:
 			UpgradeData.Effect.MAX_HEALTH:
-				player.max_health += u.value * level
+				player.combat.stats.add_modifier(&"permanent", CombatStats.Stat.MAX_HP, u.value * level)
 			UpgradeData.Effect.MOVE_SPEED:
 				_apply_speed(player, u, level)
 			UpgradeData.Effect.WEAPON_DAMAGE:
 				# Base-damage bonus is read by the weapon system at fire time.
-				player.weapon_system.base_damage_mult += u.value * level
+				player.combat.stats.add_modifier(&"permanent", CombatStats.Stat.DAMAGE, u.value * level * 100)
 			_:
 				pass  # Other permanent effects are handled outside the run.
 
@@ -37,30 +37,28 @@ static func apply_run_card(player: Node, card: UpgradeData) -> void:
 		UpgradeData.Effect.NEW_WEAPON:
 			ws.equip(ContentRegistry.get_weapon(card.value_id))
 		UpgradeData.Effect.WEAPON_DAMAGE:
-			ws.damage_mult += card.value if card.is_percent else 0.0
-			if not card.is_percent:
+			if card.is_percent:
+				player.combat.stats.add_modifier(&"run_card", CombatStats.Stat.DAMAGE, card.value * 100)
+			else:
 				ws.damage_flat += card.value
 		UpgradeData.Effect.WEAPON_FIRE_RATE:
-			ws.fire_rate_mult += card.value
+			player.combat.stats.add_modifier(&"run_card", CombatStats.Stat.ATTACK_SPEED, card.value * 100)
 		UpgradeData.Effect.WEAPON_COUNT:
 			ws.bonus_count += int(card.value)
 		UpgradeData.Effect.WEAPON_RANGE:
 			ws.range_mult += card.value
 		UpgradeData.Effect.MOVE_SPEED:
-			player.move_speed *= (1.0 + card.value) if card.is_percent else 1.0
-			if not card.is_percent:
-				player.move_speed += card.value
+			player.combat.stats.add_modifier(&"run_card", CombatStats.Stat.MOVE,
+				card.value * (100.0 if card.is_percent else 0.5))
 		UpgradeData.Effect.MAX_HEALTH:
 			player.add_max_health(card.value)
 		UpgradeData.Effect.MAGNET_RANGE:
 			player._set_magnet_radius(player.pickup_radius + card.value)
 		UpgradeData.Effect.REGEN:
-			player.regen_per_second += card.value
+			player.combat.stats.add_modifier(&"run_card", CombatStats.Stat.REGEN, card.value * 5)
 		_:
 			push_warning("[UpgradeService] Unhandled run card effect: %s" % card.effect)
 
 static func _apply_speed(player: Node, u: UpgradeData, level: int) -> void:
-	if u.is_percent:
-		player.move_speed *= (1.0 + u.value * level)
-	else:
-		player.move_speed += u.value * level
+	player.combat.stats.add_modifier(&"permanent", CombatStats.Stat.MOVE,
+		u.value * level * (100.0 if u.is_percent else 0.5))

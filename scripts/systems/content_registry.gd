@@ -38,9 +38,12 @@ func _load_dir(path: String) -> Dictionary:
 	var file_name := dir.get_next()
 	while file_name != "":
 		if not dir.current_is_dir() and _is_resource(file_name):
-			var res: Resource = load(path + file_name)
+			var res: Resource = load(path + file_name.trim_suffix(".remap"))
 			if res != null and "id" in res and res.id != &"":
-				result[res.id] = res
+				if "element" in res and not CombatElements.is_valid(res.element):
+					push_error("[ContentRegistry] Missing or invalid element in %s" % (path + file_name))
+				else:
+					result[res.id] = res
 			else:
 				push_warning("[ContentRegistry] Skipped %s (no valid id)" % file_name)
 		file_name = dir.get_next()

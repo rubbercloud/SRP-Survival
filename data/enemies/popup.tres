@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+element = 6
 id = &"popup"
 display_name = "Pop-up"
 behavior = 0

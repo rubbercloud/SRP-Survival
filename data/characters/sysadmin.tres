@@ -4,11 +4,12 @@
 
 [resource]
 script = ExtResource("1")
+element = 5
 id = &"sysadmin"
 display_name = "Sysadmin"
 role = "Balanced"
-max_health = 100.0
-move_speed = 220.0
+max_health = 20.0
+move_speed = 200.0
 starting_weapon_id = &"script"
 special_ability_id = &""
 unlocked_by_default = true

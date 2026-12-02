@@ -22,6 +22,8 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+DamageSystem="*res://scripts/combat/damage_system.gd"
+
 ContentRegistry="*res://scripts/systems/content_registry.gd"
 MetaProgress="*res://scripts/systems/meta_progress.gd"
 RunState="*res://scripts/systems/run_state.gd"
@@ -33,7 +35,7 @@ window/size/viewport_height=1280
 window/size/window_width_override=540
 window/size/window_height_override=960
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 window/handheld/orientation="portrait"
 
 [gui]
