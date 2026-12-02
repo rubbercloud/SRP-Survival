@@ -99,7 +99,7 @@ func _execute(enemy: Enemy, player: Node2D) -> void:
 		K.CHARGE, K.LEAP, K.AREA:
 			if player.global_position.distance_to(aim) <= current.radius:
 				var damage := current.amount if current.amount > 0 else enemy.data.contact_damage
-				DamageSystem.resolve(enemy._capture_attack(damage * enemy._stat_scale), player)
+				DamageSystem.resolve(enemy._capture_attack(damage * enemy.damage_scale), player)
 		K.SUPPORT:
 			for ally in CombatGrid.nearby(enemy.global_position, current.radius):
 				ally.heal(current.amount)

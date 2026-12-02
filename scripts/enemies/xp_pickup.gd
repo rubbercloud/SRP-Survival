@@ -4,9 +4,10 @@ class_name XpPickup
 extends Area2D
 
 @export var value: int = 1
-@export var attract_speed: float = 320.0
+@export var attract_speed: float = 400.0
 
 var pooled := false
+var kind := "xp"
 var _collected := false
 var _target: Node2D
 var _attracted: bool = false
@@ -30,12 +31,25 @@ func _physics_process(delta: float) -> void:
 		global_position = global_position.move_toward(
 			_target.global_position, attract_speed * delta)
 
+func drain() -> int:
+	if _collected:
+		return 0
+	_collected = true
+	_target = null
+	if pooled and is_inside_tree():
+		CombatPool.release.call_deferred(kind, self)
+	elif not pooled:
+		queue_free()
+	return value
+
 func _on_body_entered(body: Node) -> void:
-	if body is Player and not _collected:
-		_collected = true
-		RunState.add_xp(value)
-		_target = null
-		if pooled:
-			CombatPool.release.call_deferred("xp", self)
+	if body is Player and RunState.battle_active:
+		var amount := drain()
+		if kind == "currency":
+			RunState.collect_currency(amount)
 		else:
-			queue_free()
+			RunState.add_xp(amount)
+
+func _draw() -> void:
+	if kind == "currency":
+		draw_circle(Vector2.ZERO, 5, Color.GOLD)

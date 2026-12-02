@@ -64,3 +64,9 @@ func rarity_weight(base: float, rarity: int) -> float:
 
 func harvest_reward() -> int:
 	return floori(value(Stat.HARVEST))
+
+func effective_increase(stat: int, amount: float) -> float:
+	var raw := 20.0 if stat == Stat.MAX_HP else 0.0
+	for modifiers: Dictionary in _sources.values():
+		raw += float(modifiers.get(stat, 0.0))
+	return _effective(stat, raw + amount) - value(stat)

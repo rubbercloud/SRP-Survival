@@ -67,3 +67,5 @@ enum Appearance { WEAPON, CHARACTER, OBJECT, SPIRIT, EFFECT }
 @export var summon_hp := 1.0
 @export var summon_speed := 200.0
 @export var use_common_stats_for_engineering := true
+@export var evolved := false
+@export var evolution_recipes: Array[Dictionary] = []

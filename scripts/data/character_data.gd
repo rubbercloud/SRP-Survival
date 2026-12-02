@@ -37,3 +37,5 @@ extends Resource
 @export var unlocked_by_default: bool = true
 
 @export var skills: Array[CombatSkill] = []
+
+@export var starting_currency_bonus := 0

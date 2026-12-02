@@ -6,7 +6,7 @@ extends CharacterBody2D
 signal health_changed(current: float, maximum: float)
 signal died
 
-@export var pickup_radius: float = 90.0
+@export var pickup_radius: float = 48.0
 
 var data: CharacterData
 var combat := CombatState.new()

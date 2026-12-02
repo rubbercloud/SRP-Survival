@@ -32,6 +32,7 @@ var _growth: float = 1.0
 ## Difficulty multiplier applied at spawn time by the wave director: scales
 ## health, contact damage and projectile damage so late-run enemies stay scary.
 var _stat_scale: float = 1.0
+var damage_scale := 1.0
 var _attack_timer: float = 0.0
 var _player: Node2D
 var _touching_player: bool = false
@@ -70,6 +71,7 @@ func setup(enemy_data: EnemyData, player: Node2D, stat_scale: float = 1.0) -> vo
 		collider.shape = shape
 	_player = player
 	_stat_scale = stat_scale
+	damage_scale = stat_scale
 	max_health = data.max_health * stat_scale
 	health = max_health
 	combat.element = enemy_data.element
@@ -112,7 +114,7 @@ func _physics_process(delta: float) -> void:
 	_contact_remaining = maxf(0, _contact_remaining - delta)
 	if _touching_player and _contact_remaining <= 0 and data.contact_damage > 0:
 		_contact_remaining = data.contact_interval
-		DamageSystem.resolve(_capture_attack(data.contact_damage * _growth * _stat_scale), _player)
+		DamageSystem.resolve(_capture_attack(data.contact_damage * _growth * damage_scale), _player)
 
 func _capture_attack(damage: float) -> AttackSnapshot:
 	var attack := AttackSnapshot.capture(self, combat, combat.element, damage)
@@ -158,7 +160,7 @@ func _ranged_behavior(delta: float, to_player: Vector2) -> void:
 
 func _fire_at_player(dir: Vector2) -> void:
 	var p := EnemyProjectileScene.instantiate()
-	p.setup(dir, data.projectile_speed, _capture_attack(data.projectile_damage * _stat_scale),
+	p.setup(dir, data.projectile_speed, _capture_attack(data.projectile_damage * damage_scale),
 		data.attack_range * 1.4)
 	get_tree().current_scene.add_child(p)
 	p.global_position = global_position
@@ -176,8 +178,10 @@ func _die() -> void:
 	if rewards:
 		if data.xp_value > 0:
 			_drop_xp()
-		if data.currency_value > 0:
-			MetaProgress.add_currency(data.currency_value)
+		if RunState.battle_active:
+			var profile: Array = EnemyData.PROFILES[data.tier]
+			var amount := data.currency_value if data.currency_value > 0 else randi_range(profile[9], profile[10])
+			_drop_pickup("currency", amount)
 		RunState.register_kill()
 	died.emit(self)
 	retire()
@@ -186,6 +190,8 @@ func retire() -> void:
 	if _returning:
 		return
 	_returning = true
+	if ai != null and ai.phase >= 0:
+		ai.events.clear()
 	health = 0
 	CombatGrid.remove(self)
 	combat.status.entries.clear()
@@ -197,12 +203,23 @@ func retire() -> void:
 var pooled := false
 
 func _drop_xp() -> void:
-	var pickup := CombatPool.acquire("xp", XpPickupScene) as XpPickup
+	_drop_pickup("xp", data.xp_value)
+
+func _drop_pickup(kind: String, amount: int) -> void:
+	var pickup := CombatPool.acquire(kind, XpPickupScene) as XpPickup
+	pickup.kind = kind
+	pickup.modulate = Color.GOLD if kind == "currency" else Color.WHITE
+	pickup.queue_redraw()
 	pickup.pooled = true
 	pickup.global_position = global_position + Vector2(
 		randf_range(-12, 12), randf_range(-12, 12))
-	pickup.reset_for_spawn(data.xp_value)
-	get_tree().current_scene.add_child.call_deferred(pickup)
+	pickup.reset_for_spawn(amount)
+	var scene := get_tree().current_scene
+	if scene.has_method("attach_pickup"):
+		scene.pending_pickups.append(pickup)
+		scene.attach_pickup.call_deferred(pickup)
+	else:
+		scene.add_child.call_deferred(pickup)
 
 func _try_duplicate() -> void:
 	spawn_offspring(data.id, true)
@@ -231,6 +248,7 @@ func spawn_offspring(id: StringName, split: bool) -> void:
 		child.lifetime = INF if split else 12.0
 		get_tree().current_scene.add_child(child)
 		child.setup(child_data, _player, _stat_scale)
+		child.damage_scale = damage_scale
 		_spawned_count += 1
 		if not split:
 			_summons[child] = weakref(child.combat)

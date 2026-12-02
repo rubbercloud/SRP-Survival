@@ -5,10 +5,10 @@ const T = CombatSkill.Trigger
 var entries: Array[Dictionary] = []
 var _dispatching := false
 
-func install(actor: Node, skills: Array[CombatSkill]) -> void:
+func install(actor: Node, skills: Array[CombatSkill], source: StringName = &"base") -> void:
 	for skill in skills:
 		var index := entries.size()
-		entries.append({"skill": skill, "cooldown": 0.0, "clock": maxf(0.1, skill.interval)})
+		entries.append({"source": source, "stat_source": StringName("skill_%s_%d" % [source, index]), "skill": skill, "cooldown": 0.0, "clock": maxf(0.1, skill.interval)})
 		if skill.trigger == T.PASSIVE:
 			_attempt(actor, actor, entries[index])
 
@@ -42,7 +42,7 @@ func _attempt(actor: Node, other: Node, entry: Dictionary) -> void:
 		return
 	entry.cooldown = maxf(0, skill.cooldown)
 	if skill.trigger == T.PASSIVE:
-		actor.combat.stats.set_source(StringName("skill_%d" % entries.find(entry)), skill.stat_modifiers)
+		actor.combat.stats.set_source(entry.stat_source, skill.stat_modifiers)
 	_execute(actor, target, skill)
 
 func _execute(actor: Node, target: Node, skill: CombatSkill) -> void:
@@ -53,3 +53,9 @@ func _execute(actor: Node, target: Node, skill: CombatSkill) -> void:
 		tick = AttackSnapshot.capture(actor, actor.combat, skill.periodic_element, skill.periodic_damage)
 		tick.procs_allowed = false
 	target.combat.status.apply(skill.status_kind, skill.strength, skill.duration, tick)
+
+func remove_source(actor: Node, source: StringName) -> void:
+	for entry in entries.duplicate():
+		if entry.source == source:
+			actor.combat.stats.set_source(entry.stat_source, {})
+			entries.erase(entry)

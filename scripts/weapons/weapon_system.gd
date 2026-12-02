@@ -16,6 +16,7 @@ const TRAIT_VALUES := [
 class Slot:
 	var data: WeaponData
 	var cooldown := 0.0
+	var paid := 0
 	var interval := 0.0
 	var offset := Vector2.ZERO
 	var from := Vector2.ZERO
@@ -106,6 +107,8 @@ func _range(data: WeaponData) -> float:
 	return get_parent().combat.stats.attack_range(data.range * range_mult, data.range_coefficient, data.minimum_range)
 
 func _physics_process(delta: float) -> void:
+	if get_tree().current_scene.has_method("_resolve_outcome") and not RunState.battle_active:
+		return
 	combat_time += delta
 	var actor := get_parent()
 	if actor.health <= 0:
@@ -256,3 +259,16 @@ func _draw() -> void:
 			draw_circle(to_local(entity.position), 8, color, false, 2)
 	for flash in flashes:
 		draw_arc(to_local(flash.position), 18 + flash.kind * 3, 0, TAU, 24, COLORS[flash.kind], 2)
+
+func clear_wave() -> void:
+	for slot in slots:
+		_clear_entities(slot)
+		slot.hits.clear()
+		slot.cooldown = 0
+	flashes.clear()
+	queue_redraw()
+	for node in get_tree().get_nodes_in_group("combat_projectiles"):
+		if node is Projectile:
+			node._retire()
+		else:
+			node.queue_free()

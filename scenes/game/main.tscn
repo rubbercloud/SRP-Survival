@@ -24,7 +24,7 @@ position = Vector2(360, 360)
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(360, 440)
 
-[node name="WaveDirector" type="Node" parent="."]
+[node name="WaveDirector" type="Node2D" parent="."]
 script = ExtResource("3")
 
 [node name="UI" type="CanvasLayer" parent="."]
