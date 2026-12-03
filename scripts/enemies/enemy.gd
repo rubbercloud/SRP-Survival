@@ -88,6 +88,8 @@ func _physics_process(delta: float) -> void:
 		retire()
 		return
 	combat.advance(delta, self)
+	if combat.status.disabled():
+		queue_redraw()
 	if health <= 0 or combat.status.disabled():
 		return
 	_age += delta
@@ -266,10 +268,7 @@ func _draw() -> void:
 			72 if boss else 34, Color("#e6a94d") if boss else Color("#df5474"))
 	if ai.state == EnemyAI.State.TELEGRAPH:
 		draw_arc(to_local(ai.aim), ai.current.radius, 0, TAU, 32, Color.ORANGE_RED, 2)
-	var index := 0
-	for entry in combat.status.entries:
-		draw_circle(Vector2(index * 7 - 14, -body_radius - 8), 3, Color.from_hsv(entry.kind / 10.0, 0.75, 1))
-		index += 1
+	Art05.draw_status(self, combat.status.entries, -body_radius - 58)
 
 ## Player contact tracking (connected from the HitBox in the scene).
 func _on_hit_box_body_entered(body: Node) -> void:

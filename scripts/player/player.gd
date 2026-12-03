@@ -90,8 +90,4 @@ func _set_magnet_radius(r: float) -> void:
 		shape.shape.radius = r
 
 func _draw() -> void:
-	var shown := {}
-	for entry in combat.status.entries:
-		if not shown.has(entry.kind):
-			draw_circle(Vector2(shown.size() * 7 - 14, -24), 3, Color.from_hsv(entry.kind / 10.0, 0.75, 1))
-			shown[entry.kind] = true
+	Art05.draw_status(self, combat.status.entries, -58)

@@ -316,6 +316,8 @@ func _show_shop() -> void:
 		purchase.add_theme_constant_override("h_separation", 48)
 		var offer_tier: int = offer.data.tier if offer.category == 0 else shop.items[offer.data].tier
 		Art04.rarity(purchase, offer_tier)
+		if offer.category == 0:
+			actions.add_child(Art05.weapon_type(offer.data))
 		if offer.category == 1 and shop.banish_left > 0:
 			_button("제거 · 남은 %d회" % shop.banish_left, func():
 				_reset_actions("같은 아이템을 이번 게임 상점에서 모두 제거합니다")
@@ -387,6 +389,8 @@ func _show_pause() -> void:
 	menu_paused = true
 	_reset_actions("일시정지")
 	_button("계속하기", _resume_screen)
+	if not player.weapon_system.slots.is_empty():
+		_button("장착 무기 상세", _show_weapon_details)
 	_button("저장 후 나가기" + (" · 웨이브 시작부터 복구" if phase == Phase.FIGHT else ""), func():
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
 	_button("포기", func():
@@ -397,6 +401,17 @@ func _show_pause() -> void:
 			_cleanup(false)
 			_finish(&"abandon"))
 		_button("취소", _show_pause))
+
+func _show_weapon_details() -> void:
+	_reset_actions("장착 무기")
+	for slot in player.weapon_system.slots:
+		var row := Art05.weapon_type(slot.data)
+		var name_label := Label.new()
+		name_label.text = "%s · %d등급" % [slot.data.display_name, slot.data.tier]
+		name_label.add_theme_color_override("font_color", Color("#53263c"))
+		row.add_child(name_label)
+		actions.add_child(row)
+	_button("뒤로", _show_pause)
 
 func _resume_screen() -> void:
 	menu_paused = false
