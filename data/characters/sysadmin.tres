@@ -6,10 +6,11 @@
 script = ExtResource("1")
 element = 5
 id = &"sysadmin"
-display_name = "Sysadmin"
-role = "Balanced"
+display_name = "서울토끼공원 (테스트)"
+role = "임시 출전 데이터"
 max_health = 20.0
 move_speed = 200.0
 starting_weapon_id = &"script"
+starting_weapons = Array[StringName]([&"script", &"wp001"])
 special_ability_id = &""
 unlocked_by_default = true

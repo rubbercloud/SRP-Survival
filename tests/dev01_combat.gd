@@ -88,7 +88,7 @@ func _check_motion_and_fire() -> void:
 	joystick._gui_input(touch)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 1
-	drag.position = Vector2(60, 0)
+	drag.position = Vector2(49.5, 0)
 	joystick._gui_input(drag)
 	_eq(joystick.get_direction().length(), 0.5, "joystick analog deflection")
 	touch.pressed = false

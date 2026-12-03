@@ -94,6 +94,8 @@ func _ready() -> void:
 		_prepare()
 
 func _build_interface() -> void:
+	DamageSystem.health_damaged.connect(_show_damage_number)
+
 	summary = Label.new()
 	summary.position = Vector2(20, 126)
 	$UI.add_child(summary)
@@ -144,7 +146,7 @@ func _physics_process(delta: float) -> void:
 	elif phase == Phase.FIGHT:
 		RunState.elapsed += delta
 		var left: float = WavePlan.ROWS[RunState.wave - 1][0] - wave_director.clock
-		summary.text = "웨이브 %d · %d초 · 재화 %d" % [RunState.wave, ceili(left), RunState.currency]
+		summary.text = "웨이브 %d · %d초 · 처치 %d" % [RunState.wave, ceili(left), RunState.enemies_killed]
 		for orb in get_tree().get_nodes_in_group("xp"):
 			if not orb._attracted and not orb._collected and player.position.distance_to(orb.position) <= 48:
 				orb.attract_to(player)
@@ -256,7 +258,7 @@ func _reset_actions(title: String) -> void:
 	actions.get_parent().show()
 	summary.text = "%s · 재화 %d" % [title, RunState.currency]
 
-func _button(title: String, callback: Callable, enabled := true) -> void:
+func _button(title: String, callback: Callable, enabled := true, container: Container = null) -> Button:
 	var button := Button.new()
 	button.text = title
 	for rule in [["새로고침", 16], ["잠금 해제", 15], ["잠금", 14], ["제거", 19], ["다음", 11],
@@ -274,7 +276,20 @@ func _button(title: String, callback: Callable, enabled := true) -> void:
 	button.pressed.connect(func():
 		if revision == screen_revision:
 			callback.call())
-	actions.add_child(button)
+	if container == null:
+		container = actions
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	container.add_child(button)
+	return button
+
+func _choice_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	actions.add_child(grid)
+	return grid
 
 func _show_growth() -> void:
 	if RunState.choices.is_empty():
@@ -287,14 +302,16 @@ func _show_growth() -> void:
 		growth.draw_options(RunState.choices.front())
 		if not _save("growth"):
 			return
-	_reset_actions("Lv.%d 강화" % RunState.choices.front())
+	_reset_actions("Lv.%d 강화 · 남은 선택 %d" % [RunState.choices.front(), RunState.choices.size()])
+	var grid := _choice_grid()
 	for i in growth.options.size():
 		var option: Dictionary = growth.options[i]
+		var current := player.combat.stats.value(option.stat)
 		var effective := player.combat.stats.effective_increase(option.stat, option.value)
-		_button("%s · 등급 %d · +%.3f (적용 +%.3f)" % [WaveGrowth.NAMES[option.stat], option.tier + 1, option.value, effective], func():
+		_button("%s · %d등급\n%.2f → %.2f" % [WaveGrowth.NAMES[option.stat], option.tier + 1, current, current + effective], func():
 			if growth.choose(player, i):
 				if _save("growth"):
-					_show_growth())
+					_show_growth(), true, grid)
 	_button("새로고침 · %d" % growth.cost(), func():
 		if growth.refresh():
 			if _save("growth"):
@@ -302,32 +319,47 @@ func _show_growth() -> void:
 
 func _show_shop() -> void:
 	_reset_actions("웨이브 %d 상점" % RunState.wave)
+	var next_wave := RunState.wave + 1
+	var basic: int = [90, 85, 75, 65][mini(3, (next_wave - 1) / 5)]
+	_detail_line("다음 웨이브 · 기본 속성 %d%% / 빛·어둠 %d%%" % [basic, 100 - basic])
+	var grid := _choice_grid()
 	for i in 4:
+		var cell := VBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(cell)
 		var offer := shop.offers[i]
 		if offer.is_empty():
-			_button("빈 슬롯", func(): pass, false)
+			_button("빈 슬롯", func(): pass, false, cell)
 			continue
 		var item_name: String = offer.data.display_name + " " + str(offer.data.tier) if offer.category == 0 else shop.items[offer.data].name
-		_button("%s · %d" % [item_name, offer.price], func():
+		_button(item_name + " 상세", func():
+			_reset_actions(item_name)
+			_detail_line("가격 %d · 보유 %d" % [offer.price, RunState.currency])
+			if offer.category == 0:
+				_detail_line("피해 %.2f · 사거리 %.0f" % [offer.data.damage, offer.data.range])
+				actions.add_child(Art05.weapon_type(offer.data))
+			else:
+				_detail_line("최대 중첩 %d" % shop.items[offer.data].limit)
+			_button("뒤로", _show_shop), true, cell)
+		var purchase := _button("%s · %d" % [item_name, offer.price], func():
 			if shop.buy(i):
-				_shop_changed(&"purchase"), shop.can_buy(offer))
-		var purchase := actions.get_child(actions.get_child_count() - 1) as Button
+				_shop_changed(&"purchase"), shop.can_buy(offer), cell)
 		Art04.button(purchase, 17, &"PositiveButton")
 		purchase.add_theme_constant_override("h_separation", 48)
 		var offer_tier: int = offer.data.tier if offer.category == 0 else shop.items[offer.data].tier
 		Art04.rarity(purchase, offer_tier)
 		if offer.category == 0:
-			actions.add_child(Art05.weapon_type(offer.data))
+			cell.add_child(Art05.weapon_type(offer.data))
 		if offer.category == 1 and shop.banish_left > 0:
 			_button("제거 · 남은 %d회" % shop.banish_left, func():
 				_reset_actions("같은 아이템을 이번 게임 상점에서 모두 제거합니다")
 				_button("제거 확정", func():
 					if shop.banish(i):
 						_shop_changed(&"banish"))
-				_button("취소", _show_shop))
+				_button("취소", _show_shop), true, cell)
 		_button("잠금 해제" if offer.locked else "잠금", func():
 			shop.toggle_lock(i)
-			_shop_changed(&"lock"))
+			_shop_changed(&"lock"), true, cell)
 	_button("새로고침 · %d" % shop.refresh_cost(), func():
 		if shop.refresh():
 			_shop_changed(&"shop_refresh"), RunState.currency >= shop.refresh_cost() and not shop.offers.all(func(o): return o.get("locked", false)))
@@ -385,12 +417,16 @@ func _process(delta: float) -> void:
 func _show_pause() -> void:
 	if save_failed or phase == Phase.RESULT:
 		return
+	joystick.reset_input()
 	get_tree().paused = true
 	menu_paused = true
 	_reset_actions("일시정지")
 	_button("계속하기", _resume_screen)
-	if not player.weapon_system.slots.is_empty():
-		_button("장착 무기 상세", _show_weapon_details)
+	_button("환경 설정", func():
+		_reset_actions("환경 설정")
+		MobileOptions.populate(actions)
+		_button("뒤로", _show_pause))
+	_button("전투 상세 정보", _show_details.bind(0))
 	_button("저장 후 나가기" + (" · 웨이브 시작부터 복구" if phase == Phase.FIGHT else ""), func():
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
 	_button("포기", func():
@@ -402,16 +438,45 @@ func _show_pause() -> void:
 			_finish(&"abandon"))
 		_button("취소", _show_pause))
 
-func _show_weapon_details() -> void:
-	_reset_actions("장착 무기")
-	for slot in player.weapon_system.slots:
-		var row := Art05.weapon_type(slot.data)
-		var name_label := Label.new()
-		name_label.text = "%s · %d등급" % [slot.data.display_name, slot.data.tier]
-		name_label.add_theme_color_override("font_color", Color("#53263c"))
-		row.add_child(name_label)
-		actions.add_child(row)
+func _show_details(tab: int) -> void:
+	_reset_actions("전투 상세 정보")
+	var tabs := _choice_grid()
+	var titles := ["능력치", "무기", "아이템", "속성 및 상성", "무기 특성 세트"]
+	for i in titles.size():
+		_button(titles[i], _show_details.bind(i), i != tab, tabs)
+	match tab:
+		0:
+			for i in WaveGrowth.NAMES.size():
+				_detail_line("%s · %.2f" % [WaveGrowth.NAMES[i], player.combat.stats.value(i)])
+		1:
+			for slot in player.weapon_system.slots:
+				_detail_line("%s · %d등급 · 피해 %.2f" % [slot.data.display_name, slot.data.tier, slot.data.damage])
+				actions.add_child(Art05.weapon_type(slot.data))
+		2:
+			for id in shop.owned:
+				if shop.owned[id] > 0:
+					_detail_line("%s × %d" % [shop.items[id].name, shop.owned[id]])
+		3:
+			var names := ["물", "화염", "땅", "바람", "빛", "어둠", "신"]
+			var element := int(player.combat.element) - 1
+			_detail_line("캐릭터 속성 · " + names[element])
+			for i in names.size():
+				_detail_line("%s · 공격 %d%% / 방어 %d%%" % [names[i], CombatElements.MATCHUPS[element][i], CombatElements.MATCHUPS[i][element]])
+		4:
+			var counts := {}
+			for slot in player.weapon_system.slots:
+				for id in slot.data.traits:
+					counts[id] = counts.get(id, 0) + 1
+			for id in counts:
+				_detail_line("특성 %s · %d개" % [id, counts[id]])
 	_button("뒤로", _show_pause)
+
+func _detail_line(value: String) -> void:
+	var label := Label.new()
+	label.text = value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color", Color("#53263c"))
+	actions.add_child(label)
 
 func _resume_screen() -> void:
 	menu_paused = false
@@ -429,7 +494,7 @@ func _notification(what: int) -> void:
 		_show_pause()
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, CombatArena.SIZE), Color("#202d36"))
+	draw_texture_rect(load("res://assets/backgrounds/arena001.png"), Rect2(Vector2.ZERO, CombatArena.SIZE), false)
 
 func _record_stat_change() -> void:
 	if RunState.active and not restoring_checkpoint and phase != Phase.SHOP:
@@ -440,3 +505,19 @@ func _exit_tree() -> void:
 		if is_instance_valid(pickup) and not pickup.is_inside_tree():
 			pickup.free()
 	pending_pickups.clear()
+
+
+func _show_damage_number(_attack: AttackSnapshot, target: Node, damage: float) -> void:
+	if not MetaProgress.settings.get("damage_numbers", true):
+		return
+	var label := Label.new()
+	label.text = "%.0f" % damage
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	label.position = target.position - Vector2(12, 36)
+	add_child(label)
+	var fade := label.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).set_parallel()
+	fade.tween_property(label, "modulate:a", 0.0, 0.6)
+	fade.tween_property(label, "position:y", label.position.y - 32, 0.6)
+	fade.chain().tween_callback(label.queue_free)

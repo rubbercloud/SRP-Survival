@@ -90,4 +90,12 @@ func _set_magnet_radius(r: float) -> void:
 		shape.shape.radius = r
 
 func _draw() -> void:
+	if data != null and data.id == &"sysadmin":
+		$Visual.hide()
+		if velocity.length_squared() > 0:
+			var sheet := load("res://assets/characters/ch001/ch001_move.png") as Texture2D
+			var frame := int(RunState.elapsed * 8) % 4
+			draw_texture_rect_region(sheet, Rect2(-20, -20, 40, 40), Rect2(frame * 256, 0, 256, 256))
+		else:
+			draw_texture_rect(load("res://assets/characters/ch001/ch001_sprite.png"), Rect2(-20, -20, 40, 40), false)
 	Art05.draw_status(self, combat.status.entries, -58)

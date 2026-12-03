@@ -10,20 +10,31 @@ const GAME := "res://scenes/game/main.tscn"
 
 func _ready() -> void:
 	get_tree().paused = false
+	MobileOptions.apply()
 	_setup_artwork()
 	Art04.button(play_button, 1, &"PrimaryButton")
 	Art04.button(shop_button, 3, &"PositiveButton")
-	Art04.button(quit_button, 10)
+	quit_button.text = "도감"
+	Art04.button(quit_button, 4)
 	var menu := play_button.get_parent()
-	var secondary := HBoxContainer.new()
-	secondary.add_theme_constant_override("separation", 12)
+	var secondary := GridContainer.new()
+	secondary.columns = 2
+	secondary.add_theme_constant_override("h_separation", 12)
+	secondary.add_theme_constant_override("v_separation", 12)
 	menu.add_child(secondary)
 	for button in [shop_button, quit_button]:
 		button.reparent(secondary)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	play_button.pressed.connect(_new_game)
 	shop_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/ui/shop.tscn"))
-	quit_button.pressed.connect(func(): get_tree().quit())
+	quit_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/ui/dev05_codex.tscn"))
+	for title in ["업적", "기록실", "환경 설정"]:
+		var entry := Button.new()
+		entry.text = title
+		Art04.button(entry, {"업적":5, "기록실":6, "환경 설정":7}[title])
+		entry.pressed.connect(_open_account_panel.bind(title))
+		secondary.add_child(entry)
+		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MetaProgress.currency_changed.connect(_update_currency)
 	_update_currency(MetaProgress.currency)
 	if not MetaProgress.store.error.is_empty():
@@ -141,3 +152,41 @@ func _setup_artwork() -> void:
 	var breath := create_tween().set_loops()
 	breath.tween_property(figure, "position:y", figure.position.y - 5, 1.5).set_trans(Tween.TRANS_SINE)
 	breath.tween_property(figure, "position:y", figure.position.y, 1.5).set_trans(Tween.TRANS_SINE)
+
+func _open_account_panel(title: String) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = title
+	add_child(dialog)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(580, 560)
+	dialog.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	if title == "환경 설정":
+		MobileOptions.populate(list)
+	elif title == "기록실":
+		for entry: Dictionary in MetaProgress.history:
+			var label := Label.new()
+			label.text = "%s · W%d · Lv.%d · +%d" % [entry.get("outcome", ""), entry.get("wave", 0),
+				entry.get("level", 0), entry.get("earned", 0)]
+			list.add_child(label)
+		if MetaProgress.history.is_empty():
+			var label := Label.new()
+			label.text = "아직 완료한 게임이 없습니다."
+			list.add_child(label)
+	else:
+		for goal: AccountGoal in ContentRegistry.account_goals.values():
+			if goal.kind != AccountGoal.Kind.ACHIEVEMENT:
+				continue
+			var label := Label.new()
+			label.text = "%s · %d%% · 보상 %d" % [goal.id,
+				roundi(100 * MetaProgress.account.records.get("goal_progress:" + str(goal.id), 0)), goal.reward]
+			list.add_child(label)
+		if list.get_child_count() == 0:
+			var label := Label.new()
+			label.text = "등록된 업적이 없습니다."
+			list.add_child(label)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered()

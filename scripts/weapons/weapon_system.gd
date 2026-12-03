@@ -247,7 +247,7 @@ func _draw() -> void:
 	for slot in slots:
 		var color: Color = COLORS[slot.data.attack_type]
 		var size: float = 20 * slot.data.character_scale if slot.data.appearance == WeaponData.Appearance.CHARACTER else 10.0
-		if slot.data.tier > 1:
+		if slot.data.tier > 1 and MetaProgress.settings.get("aura", true):
 			draw_circle(slot.offset, size + slot.data.tier * 2, color, false, 1)
 		var sprite := slot.data.display_combat_sprite()
 		if sprite:

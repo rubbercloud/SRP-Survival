@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/weapon_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+element = 5
+id = &"wp001"
+display_name = "세븐즈로드 매지션 (테스트)"
+fire_pattern = 0
+attack_type = 1
+appearance = 1
+character_scale = 0.65
+tier = 1
+damage = 6.0
+fire_rate = 1.0
+range = 520.0
+projectile_speed = 480.0
+count = 1
+exclusive_character = &"sysadmin"
