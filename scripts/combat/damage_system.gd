@@ -4,6 +4,7 @@ signal attacked(attack: AttackSnapshot)
 signal hit(attack: AttackSnapshot, target: Node)
 signal critical_hit(attack: AttackSnapshot, target: Node)
 signal health_damaged(attack: AttackSnapshot, target: Node, amount: float)
+signal impact_presented(attack: AttackSnapshot, target: Node, amount: float, critical: bool, immune: bool)
 signal dodged(attack: AttackSnapshot, target: Node)
 signal killed(attack: AttackSnapshot, target: Node)
 
@@ -62,6 +63,7 @@ func resolve(attack: AttackSnapshot, target: Node, impact_multiplier: float = 1.
 			state.hit_immunity_remaining = state.hit_immunity_duration
 			target.apply_health_damage(loss)
 
+	impact_presented.emit(attack, target, loss, critical, immune)
 	hit.emit(attack, target)
 	if critical:
 		critical_hit.emit(attack, target)

@@ -164,7 +164,7 @@ func _fire_at_player(dir: Vector2) -> void:
 	var p := EnemyProjectileScene.instantiate()
 	p.setup(dir, data.projectile_speed, _capture_attack(data.projectile_damage * damage_scale),
 		data.attack_range * 1.4)
-	get_tree().current_scene.add_child(p)
+	CombatArena.attach(get_tree(), p)
 	p.global_position = global_position
 
 func apply_health_damage(amount: float) -> void:
@@ -248,7 +248,7 @@ func spawn_offspring(id: StringName, split: bool) -> void:
 		child.offspring = true
 		child.rewards = data.offspring_rewards
 		child.lifetime = INF if split else 12.0
-		get_tree().current_scene.add_child(child)
+		CombatArena.attach(get_tree(), child)
 		child.setup(child_data, _player, _stat_scale)
 		child.damage_scale = damage_scale
 		_spawned_count += 1

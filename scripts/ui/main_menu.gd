@@ -33,7 +33,10 @@ func _ready() -> void:
 		entry.text = title
 		Art04.button(entry, {"업적":5, "기록실":6, "환경 설정":7}[title])
 		entry.pressed.connect(_open_account_panel.bind(title))
-		secondary.add_child(entry)
+		if title == "환경 설정":
+			menu.add_child(entry)
+		else:
+			secondary.add_child(entry)
 		entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	MetaProgress.currency_changed.connect(_update_currency)
 	_update_currency(MetaProgress.currency)
@@ -154,39 +157,83 @@ func _setup_artwork() -> void:
 	breath.tween_property(figure, "position:y", figure.position.y, 1.5).set_trans(Tween.TRANS_SINE)
 
 func _open_account_panel(title: String) -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = title
-	add_child(dialog)
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"ArtInfo"
+	add_child(panel)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 16)
+	panel.add_child(layout)
+	layout.add_child(_account_label(title, 40))
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(580, 560)
-	dialog.add_child(scroll)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	var back := Button.new()
+	back.text = "메인 메뉴"
+	Art04.button(back, 9)
+	back.pressed.connect(panel.queue_free)
+	layout.add_child(back)
 	if title == "환경 설정":
-		MobileOptions.populate(list)
+		MobileOptions.populate(list, true)
 	elif title == "기록실":
-		for entry: Dictionary in MetaProgress.history:
-			var label := Label.new()
-			label.text = "%s · W%d · Lv.%d · +%d" % [entry.get("outcome", ""), entry.get("wave", 0),
-				entry.get("level", 0), entry.get("earned", 0)]
-			list.add_child(label)
-		if MetaProgress.history.is_empty():
-			var label := Label.new()
-			label.text = "아직 완료한 게임이 없습니다."
-			list.add_child(label)
+		var search := LineEdit.new()
+		search.placeholder_text = "캐릭터·난이도·결과 검색"
+		search.custom_minimum_size.y = 88
+		list.add_child(search)
+		var records := VBoxContainer.new()
+		list.add_child(records)
+		search.text_changed.connect(func(query): _show_history(records, query))
+		_show_history(records, "")
 	else:
 		for goal: AccountGoal in ContentRegistry.account_goals.values():
 			if goal.kind != AccountGoal.Kind.ACHIEVEMENT:
 				continue
-			var label := Label.new()
-			label.text = "%s · %d%% · 보상 %d" % [goal.id,
-				roundi(100 * MetaProgress.account.records.get("goal_progress:" + str(goal.id), 0)), goal.reward]
-			list.add_child(label)
+			var progress := roundi(100 * MetaProgress.account.records.get("goal_progress:" + str(goal.id), 0))
+			list.add_child(_account_label("업적 · %s · %d%% · 보상 %d" % [
+				"달성" if progress >= 100 else "진행 중", progress, goal.reward]))
 		if list.get_child_count() == 0:
-			var label := Label.new()
-			label.text = "등록된 업적이 없습니다."
-			list.add_child(label)
-	dialog.confirmed.connect(dialog.queue_free)
-	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered()
+			list.add_child(_account_label("등록된 업적이 없습니다."))
+
+func _account_label(value: String, points := 26) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", points)
+	label.add_theme_color_override("font_color", Color("#53263c"))
+	return label
+
+func _show_history(list: VBoxContainer, query: String) -> void:
+	for child in list.get_children():
+		list.remove_child(child)
+		child.queue_free()
+	var records: Dictionary = MetaProgress.account.records
+	list.add_child(_account_label("최근 기록 %d건 · 누적 영구 재화 %d" % [
+		MetaProgress.history.size(), records.get("permanent_earned", 0)]))
+	for i in mini(100, MetaProgress.history.size()):
+		var entry: Dictionary = MetaProgress.history[i]
+		var outcome: String = {"defeat": "패배", "abandon": "포기", "boss_victory": "승리",
+			"survival_victory": "승리"}.get(entry.get("outcome", ""), "기타")
+		var character := ContentRegistry.get_character(StringName(entry.get("character", "")))
+		var name := character.display_name if character else "캐릭터 정보 없음"
+		var mode: String = ["보통", "어려움", "전문가", "악몽", "지옥"][clampi(int(entry.get("mode", 0)), 0, 4)]
+		if not ("%s %s %s" % [name, mode, outcome]).containsn(query.strip_edges()):
+			continue
+		var card := Button.new()
+		card.text = "%s · %s · %s · 웨이브 %d" % [outcome, name, mode, entry.get("wave", 0)]
+		card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		Art04.button(card, 6)
+		list.add_child(card)
+		var detail := _account_label("레벨 %d · %d초 · 처치 %d · 영구 재화 +%d" % [
+			entry.get("level", 0), entry.get("seconds", 0), entry.get("kills", 0), entry.get("earned", 0)])
+		var starter := ContentRegistry.get_weapon(StringName(entry.get("starting_weapon", "")))
+		if starter:
+			detail.text += "\n시작 무기: " + starter.display_name
+		detail.hide()
+		list.add_child(detail)
+		card.pressed.connect(func(): detail.visible = not detail.visible)
+	if list.get_child_count() == 1:
+		list.add_child(_account_label("표시할 기록이 없습니다."))

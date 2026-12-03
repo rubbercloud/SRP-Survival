@@ -1,6 +1,7 @@
 extends Node
 
 const GAME := preload("res://scenes/game/main.tscn")
+const SORTIE := preload("res://scenes/ui/character_select.tscn")
 var failures := 0
 
 func _ready() -> void:
@@ -79,6 +80,60 @@ func _run() -> void:
 		Player.CH001_MOVE.get_size() == Vector2(1024, 256) and
 		ContentRegistry.get_weapon(&"wp001").display_combat_sprite().get_size() == Vector2(256, 256),
 		"All persistent combat texture references resolve")
+	check(game.camera.zoom == Vector2.ONE * 1.5 and game.camera.get_viewport().size == Vector2i(720, 720),
+		"Arena viewport is square and independent of the HUD")
+	game.player.position = Vector2(710, 710)
+	game.phase = game.Phase.READY
+	game.ready_time = 3.0
+	game._resume_screen()
+	get_tree().paused = false
+	game._physics_process(1.0)
+	check(game.camera.position.x <= 480.0 and game.camera.position.y <= 480.0 and
+		game.camera.position.x > 470.0, "Camera follows the player and clamps at the arena edge")
+	game._show_pause()
+	var frozen: Vector2 = game.camera.position
+	await get_tree().create_timer(0.12).timeout
+	check(game.camera.position == frozen, "Camera does not move when combat is paused")
+	var system = game.player.weapon_system
+	while not system.slots.is_empty():
+		system.remove_weapon(0)
+	var wp := ContentRegistry.get_weapon(&"wp001")
+	for count in range(1, 7):
+		system.add_weapon(wp)
+		for i in count:
+			var offset: Vector2 = system.slots[i].offset
+			check(is_equal_approx(offset.length(), 48.0), "Weapons are arranged before battle starts")
+			for j in range(i):
+				check(offset.distance_to(system.slots[j].offset) >= 31.2,
+					"Adjacent weapon centers do not intersect a 31.2px sprite height")
+	game.phase = game.Phase.FIGHT
+	var before := RunState.currency
+	game._resolve_outcome()
+	check(game.clear_presenting and get_tree().paused and game.wave_banner.text == "웨이브 클리어",
+		"Wave clear presents over a stopped arena")
+	var after := RunState.currency
+	check(after == before + WavePlan.reward(RunState.wave) and MetaProgress.active.run.currency == after,
+		"Wave reward is saved before the clear banner finishes")
+	game._resolve_outcome()
+	check(RunState.currency == after, "Repeated outcome cannot grant the reward again")
+	await get_tree().create_timer(2.1).timeout
+	check(game.action_panel.visible and game.wave_banner.text.is_empty() and get_tree().paused,
+		"Wave clear reveals the saved growth or shop screen after two seconds")
+	get_tree().root.remove_child(game)
+	game.queue_free()
+	MetaProgress.resume = true
+	var resumed = GAME.instantiate()
+	get_tree().root.add_child(resumed)
+	get_tree().current_scene = resumed
+	check(RunState.currency == after and get_tree().paused,
+		"Resuming a cleared wave restores its saved reward without paying twice")
+	var sortie = SORTIE.instantiate()
+	get_tree().root.add_child(sortie)
+	sortie._choose(&"sysadmin")
+	for stage in range(4):
+		sortie.stage = stage
+		sortie._render_stage()
+		check(sortie.fields.get_child_count() > 0, "Sortie stage renders")
 	if failures == 0:
-		print("DEV05 FIX PASS: telegraph, pooled enemy, focus, panel layout, textures")
+		print("DEV05 FIX PASS: pause, textures, layout, camera, weapon arrangement, clear checkpoint and sortie")
 	get_tree().quit(failures)

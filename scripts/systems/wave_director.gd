@@ -115,7 +115,7 @@ func _spawn(tier: int, point: Vector2) -> void:
 	enemy.rewards = true
 	enemy.lifetime = INF
 	enemy.position = point
-	get_tree().current_scene.add_child(enemy)
+	CombatArena.attach(get_tree(), enemy)
 	var d: Array = WavePlan.DIFFICULTIES[difficulty]
 	enemy.setup(data, player, (1 + 0.06 * (wave - 1)) * d[0])
 	enemy.damage_scale = (1 + 0.04 * (wave - 1)) * d[1]

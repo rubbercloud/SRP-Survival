@@ -79,9 +79,13 @@ func _remove_entity(entity: Dictionary) -> void:
 		entity.summon.queue_free()
 
 func _update_traits() -> void:
-	for slot in slots:
-		slot.from = slot.offset
-		slot.arrangement_time = 0
+	for i in slots.size():
+		var slot := slots[i]
+		var goal := Vector2.UP.rotated(TAU * i / slots.size()) * 48
+		slot.offset = goal
+		slot.from = goal
+		slot.arrangement_time = 0.2
+	queue_redraw()
 	var counts := {}
 	for slot in slots:
 		var unique := {}
@@ -177,7 +181,7 @@ func _fire(slot: Slot) -> bool:
 				projectile.pooled = true
 				projectile.setup(global_position.direction_to(aim), data.projectile_speed, attack, reach)
 				projectile.configure(data, target)
-				get_tree().current_scene.add_child(projectile)
+				CombatArena.attach(get_tree(), projectile)
 				projectile.global_position = global_position
 		W.AREA:
 			_damage_area(attack, aim, data.radius if data.radius > 0 else 100)

@@ -28,10 +28,20 @@ static func change(key: String, value: Variant) -> bool:
 	apply()
 	return true
 
-static func populate(root: Container) -> void:
+static func _section(root: Container, title: String) -> void:
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", 32)
+	label.add_theme_color_override("font_color", Color("#53263c"))
+	root.add_child(label)
+
+static func populate(root: Container, include_progress_reset := false) -> void:
+	_section(root, "그래픽")
 	for option in [["low_fps","저사양 · 30 FPS",false], ["damage_numbers","피해 숫자",true],
 			["shake","화면 흔들림",true], ["flash","피격 점멸",true], ["aura","무기 등급 오라",true],
 			["joystick_right","오른쪽 조이스틱",false]]:
+		if option[0] == "joystick_right":
+			_section(root, "조작")
 		var toggle := CheckButton.new()
 		toggle.text = option[1]
 		toggle.custom_minimum_size.y = 88
@@ -44,6 +54,11 @@ static func populate(root: Container) -> void:
 	for option in [["bgm","BGM",0,100,70], ["sfx","효과음",0,100,80], ["effects","효과 표시량",25,100,100],
 			["joystick_size","조이스틱 크기",70,120,100], ["joystick_alpha","조이스틱 투명도",20,100,60],
 			["text_scale","글자 크기",100,130,100], ["hud_scale","HUD 크기",80,120,100]]:
+		match option[0]:
+			"bgm": _section(root, "사운드")
+			"effects": _section(root, "효과")
+			"joystick_size": _section(root, "조이스틱")
+			"text_scale": _section(root, "인터페이스")
 		var title := Label.new()
 		var slider := HSlider.new()
 		slider.min_value = option[2]
@@ -71,5 +86,25 @@ static func populate(root: Container) -> void:
 					child.queue_free()
 			root.remove_child(reset)
 			reset.queue_free()
-			populate(root))
+			populate(root, include_progress_reset))
 	root.add_child(reset)
+
+	if include_progress_reset:
+		var wipe := Button.new()
+		wipe.text = "전체 진행 초기화"
+		Art04.button(wipe, 10, &"WarningButton")
+		wipe.pressed.connect(func(): _confirm_progress_reset(root, false))
+		root.add_child(wipe)
+
+static func _confirm_progress_reset(root: Container, final_step: bool) -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.dialog_text = "진행 기록을 지웁니다. 환경 설정은 유지됩니다." if not final_step else "전체 진행 초기화를 최종 확인하세요."
+	root.add_child(dialog)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.confirmed.connect(func():
+		dialog.queue_free()
+		if not final_step:
+			_confirm_progress_reset(root, true)
+		elif MetaProgress.reset_progress(true):
+			root.get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
+	dialog.popup_centered()

@@ -169,6 +169,7 @@ static func restore(game: Node, data: Dictionary) -> void:
 
 static func record(id: String, run: Dictionary, outcome: String) -> Dictionary:
 	return {"id": id, "character": str(run.character_id), "mode": int(run.difficulty),
+		"starting_weapon": str(run.get("starting_weapon", "")),
 		"outcome": outcome, "completed": int(run.completed_waves), "mid_bosses": int(run.mid_bosses),
 		"final_boss": run.final_boss_killed, "wave": int(run.wave), "level": int(run.level),
 		"kills": int(run.enemies_killed), "kills_by_id": run.get("kills_by_id", {}),

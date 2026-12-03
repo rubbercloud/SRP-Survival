@@ -29,9 +29,18 @@ static func texture(image: Texture2D) -> TextureRect:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
 
-static func rarity_frame(tier: int) -> TextureRect:
+static func stat_icon(index: int) -> Texture2D:
+	var paths := ["max_health", "health_regen", "life_steal", "damage", "melee_damage", "ranged_damage",
+		"elemental_damage", "attack_speed", "crit_chance", "range", "armor", "dodge", "move_speed",
+		"luck", "harvesting", "engineering"]
+	return load("res://assets/ui/art02/st%02d_%s.png" % [index + 1, paths[index]])
+
+static func rarity_texture(tier: int) -> Texture2D:
 	var index := clampi(tier, 1, 4)
-	var frame := texture(load(ROOT + "rarity/rarity_%02d_%s.png" % [index, RARITIES[index - 1]]))
+	return Art05._icon(ROOT + "rarity/rarity_%02d_%s.png" % [index, RARITIES[index - 1]])
+
+static func rarity_frame(tier: int) -> TextureRect:
+	var frame := texture(rarity_texture(tier))
 	frame.custom_minimum_size = Vector2(78, 78)
 	return frame
 

@@ -25,19 +25,19 @@ theme_override_constants/separation = 6
 [node name="Tag" type="Label" parent="TopBar"]
 theme_override_colors/font_color = Color(1, 0.69, 0.125, 1)
 theme_override_font_sizes/font_size = 18
-text = "SELECT / OPERATOR"
+text = "출전 준비"
 
 [node name="Row" type="HBoxContainer" parent="TopBar"]
 
 [node name="Title" type="Label" parent="TopBar/Row"]
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 38
-text = "Choose your operator"
+text = "캐릭터 선택"
 
 [node name="CurrencyLabel" type="Label" parent="TopBar/Row"]
 theme_override_colors/font_color = Color(1, 0.69, 0.125, 1)
 theme_override_font_sizes/font_size = 26
-text = "Coins: 0"
+text = "영구 재화: 0"
 vertical_alignment = 1
 
 [node name="AccentLine" type="ColorRect" parent="TopBar"]
@@ -45,14 +45,16 @@ custom_minimum_size = Vector2(120, 4)
 size_flags_horizontal = 0
 color = Color(0.31, 0.486, 1, 1)
 
-[node name="Cards" type="HBoxContainer" parent="."]
+[node name="Cards" type="GridContainer" parent="."]
 anchor_right = 1.0
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_top = -150.0
 offset_bottom = 150.0
-theme_override_constants/separation = 24
-alignment = 1
+offset_left = 24.0
+offset_right = -24.0
+theme_override_constants/h_separation = 16
+columns = 3
 
 [node name="BackButton" type="Button" parent="."]
 anchor_left = 0.5
@@ -63,4 +65,4 @@ offset_left = -110.0
 offset_top = -86.0
 offset_right = 110.0
 offset_bottom = -28.0
-text = "Back"
+text = "뒤로"

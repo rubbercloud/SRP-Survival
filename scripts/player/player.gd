@@ -5,10 +5,13 @@ extends CharacterBody2D
 
 signal health_changed(current: float, maximum: float)
 signal died
+signal healed(amount: float)
 
 const CH001_IDLE := preload("res://assets/characters/ch001/ch001_sprite.png")
 const CH001_MOVE := preload("res://assets/characters/ch001/ch001_move.png")
-const CH001_VISIBLE_HEIGHT := 40.0 * 247.0 / 256.0
+const CH001_VISIBLE_HEIGHT := 48.0
+# Per-frame nontransparent vertical bounds in the approved sprite sheet.
+const CH001_MOVE_BOUNDS := [Vector2(4, 252), Vector2(4, 244), Vector2(5, 252), Vector2(6, 246)]
 
 @export var pickup_radius: float = 48.0
 
@@ -78,8 +81,11 @@ func apply_health_damage(amount: float) -> void:
 		died.emit()
 
 func heal(amount: float) -> void:
+	var previous := health
 	health = min(max_health, health + amount)
 	health_changed.emit(health, max_health)
+	if health > previous:
+		healed.emit(health - previous)
 
 func add_max_health(amount: float, heal_too: bool = true) -> void:
 	var previous := max_health
@@ -99,7 +105,12 @@ func _draw() -> void:
 	if data != null and data.id == &"sysadmin":
 		if velocity.length_squared() > 0:
 			var frame := int(RunState.elapsed * 8) % 4
-			draw_texture_rect_region(CH001_MOVE, Rect2(-20, -20, 40, 40), Rect2(frame * 256, 0, 256, 256))
+			draw_texture_rect_region(CH001_MOVE, _sprite_rect(CH001_MOVE_BOUNDS[frame]), Rect2(frame * 256, 0, 256, 256))
 		else:
-			draw_texture_rect(CH001_IDLE, Rect2(-20, -20, 40, 40), false)
+			draw_texture_rect(CH001_IDLE, _sprite_rect(Vector2(5, 252)), false)
 	Art05.draw_status(self, combat.status.entries, -58)
+
+func _sprite_rect(bounds: Vector2) -> Rect2:
+	var scale_factor := CH001_VISIBLE_HEIGHT / (bounds.y - bounds.x)
+	var side := 256.0 * scale_factor
+	return Rect2(-side * 0.5, 24.0 - bounds.y * scale_factor, side, side)

@@ -5,6 +5,7 @@ signal xp_changed(current: int, needed: int)
 signal run_ended(survived_seconds: float, currency_earned: int)
 signal checkpoint_requested(phase: StringName)
 
+var retry_sortie := false
 var character_id: StringName = &"sysadmin"
 var difficulty := 0
 var starting_weapon: StringName
