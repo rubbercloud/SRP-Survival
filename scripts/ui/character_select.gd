@@ -107,7 +107,12 @@ func _choose(id: StringName) -> void:
 			continue
 		if (weapon.unlock_goals.is_empty() or snapshot.weapons.has(str(weapon_id))) and (weapon.exclusive_character == &"" or weapon.exclusive_character == id):
 			eligible.append(weapon_id)
-			weapons.add_item(weapon.display_name)
+			var icon := weapon.display_icon()
+			if icon:
+				weapons.add_icon_item(icon, weapon.display_name)
+				weapons.get_popup().set_item_icon_max_width(weapons.item_count - 1, 40)
+			else:
+				weapons.add_item(weapon.display_name)
 	if eligible.is_empty():
 		eligible.append(&"script")
 		weapons.add_item("기본 무기")

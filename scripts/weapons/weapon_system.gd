@@ -249,7 +249,14 @@ func _draw() -> void:
 		var size: float = 20 * slot.data.character_scale if slot.data.appearance == WeaponData.Appearance.CHARACTER else 10.0
 		if slot.data.tier > 1:
 			draw_circle(slot.offset, size + slot.data.tier * 2, color, false, 1)
-		if slot.data.icon:
+		var sprite := slot.data.display_combat_sprite()
+		if sprite:
+			var half_extent := Vector2.ONE * size
+			if slot.data.id == &"wp001" and slot.data.combat_sprite == null:
+				# The approved sprite occupies 240 pixels vertically in its 256px canvas.
+				half_extent *= 256.0 / 240.0
+			draw_texture_rect(sprite, Rect2(slot.offset - half_extent, half_extent * 2), false)
+		elif slot.data.icon:
 			draw_texture_rect(slot.data.icon, Rect2(slot.offset - Vector2.ONE * size, Vector2.ONE * size * 2), false)
 		elif slot.data.appearance in [WeaponData.Appearance.WEAPON, WeaponData.Appearance.OBJECT]:
 			draw_rect(Rect2(slot.offset - Vector2.ONE * size, Vector2.ONE * size * 2), color, slot.data.appearance == WeaponData.Appearance.OBJECT, 2)

@@ -121,13 +121,23 @@ func _setup_artwork() -> void:
 		return
 	var figure := Art04.texture(portrait)
 	add_child(figure)
-	figure.position = Vector2(210, 314) + character.menu_portrait_offset
+	var rabbit := character.id in [&"ch001", &"CH001", &"sysadmin"]
+	figure.position = (Vector2(96, 314) if rabbit else Vector2(210, 314)) + character.menu_portrait_offset
 	figure.size = Vector2(300, 300)
-	if character.menu_representative_weapon:
-		var weapon := Art04.texture(character.menu_representative_weapon)
+	var representative := character.menu_representative_weapon
+	if representative == null and rabbit:
+		representative = load("res://assets/weapons/wp001/wp001_menu.png")
+	if representative:
+		var weapon := Art04.texture(representative)
 		add_child(weapon)
-		weapon.position = Vector2(360, 314) + character.menu_weapon_offset
-		weapon.size = Vector2(180, 300)
+		weapon.position = Vector2(360, 314) if rabbit else Vector2(360, 314) + character.menu_weapon_offset
+		weapon.size = Vector2(264, 300) if rabbit else Vector2(180, 300)
+		if rabbit and character.menu_representative_weapon == null:
+			# Match the visible height of the CH001 portrait while preserving the source PNG.
+			var menu_frame := AtlasTexture.new()
+			menu_frame.atlas = representative
+			menu_frame.region = Rect2(12, 16, 744, 992)
+			weapon.texture = menu_frame
 	var breath := create_tween().set_loops()
 	breath.tween_property(figure, "position:y", figure.position.y - 5, 1.5).set_trans(Tween.TRANS_SINE)
 	breath.tween_property(figure, "position:y", figure.position.y, 1.5).set_trans(Tween.TRANS_SINE)

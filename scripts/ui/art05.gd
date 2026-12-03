@@ -35,6 +35,11 @@ static func _icon(path: String) -> Texture2D:
 static func weapon_type(data: WeaponData) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
+	var portrait := data.display_icon()
+	if portrait:
+		var weapon_icon := Art04.texture(portrait)
+		weapon_icon.custom_minimum_size = Vector2(44, 44)
+		row.add_child(weapon_icon)
 	var icon := Art04.texture(_icon(ATTACK[data.attack_type]))
 	icon.custom_minimum_size = Vector2(32, 32)
 	row.add_child(icon)
