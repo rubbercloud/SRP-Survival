@@ -72,6 +72,8 @@ enum Appearance { WEAPON, CHARACTER, OBJECT, SPIRIT, EFFECT }
 @export var unlock_goals: Dictionary = {}
 @export var exclusive_character: StringName
 
+const WP001_SPRITE := preload("res://assets/weapons/wp001/wp001_sprite.png")
+
 @export var combat_sprite: Texture2D
 
 func display_icon() -> Texture2D:
@@ -85,5 +87,5 @@ func display_combat_sprite() -> Texture2D:
 	if combat_sprite:
 		return combat_sprite
 	if id == &"wp001" and appearance == Appearance.CHARACTER:
-		return load("res://assets/weapons/wp001/wp001_sprite.png")
+		return WP001_SPRITE
 	return null

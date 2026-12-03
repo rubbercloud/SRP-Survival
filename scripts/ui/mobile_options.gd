@@ -16,8 +16,8 @@ static func apply() -> void:
 	if theme:
 		var scale: float = MetaProgress.settings.get("text_scale", 100) / 100.0
 		theme.default_font_size = roundi(30 * scale)
-		theme.set_font_size("font_size", "Label", roundi(28 * scale))
-		theme.set_font_size("font_size", "Button", roundi(28 * scale))
+		theme.set_font_size("font_size", "Label", roundi(26 * scale))
+		theme.set_font_size("font_size", "Button", roundi(30 * scale))
 
 static func change(key: String, value: Variant) -> bool:
 	var next: Dictionary = MetaProgress.settings.duplicate(true)
@@ -35,6 +35,7 @@ static func populate(root: Container) -> void:
 		var toggle := CheckButton.new()
 		toggle.text = option[1]
 		toggle.custom_minimum_size.y = 88
+		toggle.add_theme_color_override("font_color", Color("#53263c"))
 		toggle.button_pressed = MetaProgress.settings.get(option[0], option[2])
 		toggle.toggled.connect(func(enabled):
 			if not change(option[0], enabled):
@@ -48,7 +49,8 @@ static func populate(root: Container) -> void:
 		slider.min_value = option[2]
 		slider.max_value = option[3]
 		slider.value = MetaProgress.settings.get(option[0], option[4])
-		slider.custom_minimum_size.y = 56
+		slider.custom_minimum_size.y = 88
+		title.add_theme_color_override("font_color", Color("#53263c"))
 		title.text = "%s · %d%%" % [option[1], slider.value]
 		slider.value_changed.connect(func(value):
 			if change(option[0], value):

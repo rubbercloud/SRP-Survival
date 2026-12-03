@@ -189,79 +189,79 @@ corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxTexture" id="normal_style"]
 texture = ExtResource("normal")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="main_style"]
 texture = ExtResource("main")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="positive_style"]
 texture = ExtResource("positive")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="warning_style"]
 texture = ExtResource("warning")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="emphasis_style"]
 texture = ExtResource("emphasis")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="disabled_style"]
 texture = ExtResource("disabled")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxTexture" id="pressed_style"]
 texture = ExtResource("pressed")
-texture_margin_left = 80.0
+texture_margin_left = 32.0
 content_margin_left = 24.0
-texture_margin_top = 40.0
+texture_margin_top = 18.0
 content_margin_top = 12.0
-texture_margin_right = 80.0
+texture_margin_right = 32.0
 content_margin_right = 24.0
-texture_margin_bottom = 40.0
+texture_margin_bottom = 18.0
 content_margin_bottom = 12.0
 modulate_color = Color(0.78, 0.67, 0.72, 1)
 
@@ -278,75 +278,75 @@ texture = ExtResource("panelBasic")
 texture_margin_left = 64.0
 content_margin_left = 24.0
 texture_margin_top = 64.0
-content_margin_top = 12.0
+content_margin_top = 24.0
 texture_margin_right = 64.0
 content_margin_right = 24.0
 texture_margin_bottom = 64.0
-content_margin_bottom = 12.0
+content_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="panelTitle_style"]
 texture = ExtResource("panelTitle")
-texture_margin_left = 0.0
+texture_margin_left = 24.0
 content_margin_left = 24.0
-texture_margin_top = 0.0
-content_margin_top = 12.0
-texture_margin_right = 0.0
+texture_margin_top = 24.0
+content_margin_top = 24.0
+texture_margin_right = 24.0
 content_margin_right = 24.0
-texture_margin_bottom = 0.0
-content_margin_bottom = 12.0
+texture_margin_bottom = 24.0
+content_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="panelContent_style"]
 texture = ExtResource("panelContent")
-texture_margin_left = 0.0
+texture_margin_left = 24.0
 content_margin_left = 24.0
-texture_margin_top = 0.0
-content_margin_top = 12.0
-texture_margin_right = 0.0
+texture_margin_top = 24.0
+content_margin_top = 24.0
+texture_margin_right = 24.0
 content_margin_right = 24.0
-texture_margin_bottom = 0.0
-content_margin_bottom = 12.0
+texture_margin_bottom = 24.0
+content_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="panelInfo_style"]
 texture = ExtResource("panelInfo")
 texture_margin_left = 64.0
 content_margin_left = 24.0
 texture_margin_top = 64.0
-content_margin_top = 12.0
+content_margin_top = 24.0
 texture_margin_right = 64.0
 content_margin_right = 24.0
 texture_margin_bottom = 64.0
-content_margin_bottom = 12.0
+content_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="panelReward_style"]
 texture = ExtResource("panelReward")
-texture_margin_left = 0.0
+texture_margin_left = 24.0
 content_margin_left = 24.0
-texture_margin_top = 0.0
-content_margin_top = 12.0
-texture_margin_right = 0.0
+texture_margin_top = 24.0
+content_margin_top = 24.0
+texture_margin_right = 24.0
 content_margin_right = 24.0
-texture_margin_bottom = 0.0
-content_margin_bottom = 12.0
+texture_margin_bottom = 24.0
+content_margin_bottom = 24.0
 
 [sub_resource type="StyleBoxTexture" id="panelWarning_style"]
 texture = ExtResource("panelWarning")
 texture_margin_left = 64.0
 content_margin_left = 24.0
 texture_margin_top = 64.0
-content_margin_top = 12.0
+content_margin_top = 24.0
 texture_margin_right = 64.0
 content_margin_right = 24.0
 texture_margin_bottom = 64.0
-content_margin_bottom = 12.0
+content_margin_bottom = 24.0
 
 [resource]
 default_font_size = 30
-Button/font_sizes/font_size = 28
+Button/font_sizes/font_size = 30
 PrimaryButton/base_type = &"Button"
 PrimaryButton/font_sizes/font_size = 30
 Card/base_type = &"PanelContainer"
 Label/colors/font_color = Color(0.91, 0.925, 0.961, 1)
-Label/font_sizes/font_size = 28
+Label/font_sizes/font_size = 26
 ProgressBar/colors/font_color = Color(0.91, 0.925, 0.961, 1)
 ProgressBar/styles/background = SubResource("pbar_bg")
 ProgressBar/styles/fill = SubResource("pbar_fill")
@@ -405,3 +405,14 @@ PrimaryButton/colors/font_focus_color = Color(0.20, 0.07, 0.13, 1)
 PrimaryButton/colors/font_disabled_color = Color(0.20, 0.07, 0.13, 1)
 ArtRewardPanel/base_type = &"Panel"
 ArtRewardPanel/styles/panel = SubResource("panelReward_style")
+
+LineEdit/styles/normal = SubResource("normal_style")
+LineEdit/styles/focus = SubResource("art_focus")
+LineEdit/colors/font_color = Color(0.20, 0.07, 0.13, 1)
+LineEdit/colors/font_placeholder_color = Color(0.37, 0.25, 0.32, 1)
+CheckButton/styles/normal = SubResource("art_focus")
+CheckButton/styles/hover = SubResource("art_focus")
+CheckButton/styles/pressed = SubResource("art_focus")
+HSlider/styles/slider = SubResource("pbar_bg")
+HSlider/styles/grabber_area = SubResource("pbar_fill")
+HSlider/styles/grabber_area_highlight = SubResource("pbar_fill")

@@ -14,8 +14,12 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="P1: Priority One"
-config/description="Casual mobile survivor set in the everyday chaos of IT/support. Open source, MIT, data-driven and moddable."
+config/name="서토공 서바이벌"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Godot/app_userdata/P1- Priority One"
+config/custom_user_dir_name.linux="godot/app_userdata/P1- Priority One"
+config/custom_user_dir_name.android="P1- Priority One"
+config/description="서토공 서바이벌 · 모바일 웨이브 생존 액션"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://assets/ui/art04/app/app_icon.png"

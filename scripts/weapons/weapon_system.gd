@@ -253,8 +253,8 @@ func _draw() -> void:
 		if sprite:
 			var half_extent := Vector2.ONE * size
 			if slot.data.id == &"wp001" and slot.data.combat_sprite == null:
-				# The approved sprite occupies 240 pixels vertically in its 256px canvas.
-				half_extent *= 256.0 / 240.0
+				# CH001 idle and WP001 occupy 247px and 240px of their respective canvases.
+				half_extent = Vector2.ONE * Player.CH001_VISIBLE_HEIGHT * slot.data.character_scale * 128.0 / 240.0
 			draw_texture_rect(sprite, Rect2(slot.offset - half_extent, half_extent * 2), false)
 		elif slot.data.icon:
 			draw_texture_rect(slot.data.icon, Rect2(slot.offset - Vector2.ONE * size, Vector2.ONE * size * 2), false)

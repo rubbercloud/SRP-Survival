@@ -1,6 +1,7 @@
 extends Node2D
 
 const T = CombatSkill.Trigger
+const ARENA_TEXTURE := preload("res://assets/backgrounds/arena001.png")
 enum Phase { READY, FIGHT, GROWTH, SHOP, RESULT }
 
 @onready var player: Player = $Player
@@ -22,16 +23,24 @@ var pending_save: Dictionary = {}
 var suspend_button: Button
 var summary: Label
 var actions: VBoxContainer
-var actions_background: PanelContainer
+var action_panel: PanelContainer
+var action_title: Label
+var action_scroll: ScrollContainer
+var action_footer: VBoxContainer
 var screen_revision := 0
+var action_back: Callable
+var previous_quit_on_back := true
 var menu_paused := false
 var restoring_checkpoint := false
 var pending_pickups: Array[XpPickup] = []
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	$Player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	$WaveDirector.process_mode = Node.PROCESS_MODE_PAUSABLE
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	$UI.process_mode = Node.PROCESS_MODE_ALWAYS
+	joystick.process_mode = Node.PROCESS_MODE_PAUSABLE
+	get_tree().process_frame.connect(_track_menu_time)
+	previous_quit_on_back = get_tree().quit_on_go_back
+	get_tree().quit_on_go_back = false
 	var resume_data: Dictionary = MetaProgress.active if MetaProgress.resume else {}
 	MetaProgress.resume = false
 	if not resume_data.is_empty() and not RunCheckpoint.valid(resume_data):
@@ -99,22 +108,32 @@ func _build_interface() -> void:
 	summary = Label.new()
 	summary.position = Vector2(20, 126)
 	$UI.add_child(summary)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(30, 240)
-	scroll.size = Vector2(660, 710)
-	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
-	$UI.add_child(scroll)
-	actions_background = Art04.panel_background($UI, &"ArtContent")
-	actions_background.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	actions_background.position = scroll.position - Vector2(16, 16)
-	actions_background.size = scroll.size + Vector2(32, 32)
-	$UI.move_child(actions_background, scroll.get_index())
-	actions_background.hide()
-	scroll.visibility_changed.connect(func(): actions_background.visible = scroll.visible)
+	action_panel = PanelContainer.new()
+	action_panel.clip_contents = true
+	$UI.add_child(action_panel)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 16)
+	action_panel.add_child(layout)
+	action_title = Label.new()
+	action_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	action_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	action_title.add_theme_font_size_override("font_size", 40)
+	action_title.add_theme_color_override("font_color", Color("#53263c"))
+	layout.add_child(action_title)
+	action_scroll = ScrollContainer.new()
+	action_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	action_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(action_scroll)
 	actions = VBoxContainer.new()
-	actions.custom_minimum_size.x = 620
-	scroll.add_child(actions)
-	scroll.hide()
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_theme_constant_override("separation", 16)
+	action_scroll.add_child(actions)
+	action_footer = VBoxContainer.new()
+	action_footer.add_theme_constant_override("separation", 16)
+	layout.add_child(action_footer)
+	get_viewport().size_changed.connect(_layout_action_panel)
+	_layout_action_panel()
+	action_panel.hide()
 	suspend_button = Button.new()
 	suspend_button.text = ""
 	Art04.button(suspend_button, 13)
@@ -128,7 +147,7 @@ func _prepare() -> void:
 	ready_time = 3
 	player.health = player.max_health
 	player.health_changed.emit(player.health, player.max_health)
-	actions.get_parent().hide()
+	action_panel.hide()
 	get_tree().paused = false
 	_save("ready")
 
@@ -239,7 +258,7 @@ func _finish(outcome: StringName) -> void:
 		_button("정산 다시 시도", func(): _finish(outcome))
 		get_tree().paused = true
 		return
-	actions.get_parent().hide()
+	action_panel.hide()
 	RunState.end_run(outcome)
 	result_panel.show_result(RunState.elapsed, RunState.result_currency)
 	var label: Label = result_panel.get_node("Panel/VBox/ResultLabel")
@@ -251,12 +270,28 @@ func _finish(outcome: StringName) -> void:
 
 func _reset_actions(title: String) -> void:
 	screen_revision += 1
-	for child in actions.get_children():
-		actions.remove_child(child)
-		child.queue_free()
-	actions_background.theme_type_variation = &"ArtWarning" if title.contains("실패") or title.contains("포기") else (&"ArtInfo" if menu_paused else &"ArtContent")
-	actions.get_parent().show()
-	summary.text = "%s · 재화 %d" % [title, RunState.currency]
+	action_back = Callable()
+	for container in [actions, action_footer]:
+		for child in container.get_children():
+			container.remove_child(child)
+			child.queue_free()
+	action_panel.theme_type_variation = &"ArtWarning" if title.contains("실패") or title.contains("포기") else &"ArtInfo"
+	action_title.text = "%s · 재화 %d" % [title, RunState.currency]
+	action_scroll.set_deferred("scroll_vertical", 0)
+	action_panel.show()
+
+func _layout_action_panel() -> void:
+	var available := get_viewport_rect()
+	if OS.has_feature("mobile"):
+		var safe_pixels := Rect2(DisplayServer.get_display_safe_area())
+		if safe_pixels.has_area():
+			var safe := get_viewport().get_screen_transform().affine_inverse() * safe_pixels
+			if available.intersects(safe):
+				available = available.intersection(safe)
+	available = available.grow(-24)
+	action_panel.size = Vector2(minf(672, available.size.x), minf(1000, available.size.y))
+	action_panel.position = available.get_center() - action_panel.size * 0.5
+
 
 func _button(title: String, callback: Callable, enabled := true, container: Container = null) -> Button:
 	var button := Button.new()
@@ -270,14 +305,17 @@ func _button(title: String, callback: Callable, enabled := true, container: Cont
 		if title.contains(rule[0]):
 			Art04.button(button, rule[1])
 			break
-	button.custom_minimum_size.y = 88
+	button.custom_minimum_size = Vector2(88, 88)
+	button.clip_text = true
 	button.disabled = not enabled
+	if enabled and container == null and title in ["뒤로", "취소", "계속하기"]:
+		action_back = callback
 	var revision := screen_revision
 	button.pressed.connect(func():
 		if revision == screen_revision:
 			callback.call())
 	if container == null:
-		container = actions
+		container = action_footer if title in ["뒤로", "취소", "계속하기", "다음 웨이브", "저장 재시도"] or title.begins_with("새로고침") else actions
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	container.add_child(button)
@@ -345,9 +383,10 @@ func _show_shop() -> void:
 			if shop.buy(i):
 				_shop_changed(&"purchase"), shop.can_buy(offer), cell)
 		Art04.button(purchase, 17, &"PositiveButton")
-		purchase.add_theme_constant_override("h_separation", 48)
 		var offer_tier: int = offer.data.tier if offer.category == 0 else shop.items[offer.data].tier
-		Art04.rarity(purchase, offer_tier)
+		var rarity := Art04.rarity_frame(offer_tier)
+		cell.add_child(rarity)
+		cell.move_child(rarity, 0)
 		if offer.category == 0:
 			cell.add_child(Art05.weapon_type(offer.data))
 		if offer.category == 1 and shop.banish_left > 0:
@@ -410,9 +449,9 @@ func _save(kind: String) -> bool:
 				_resume_screen())
 	return not save_failed
 
-func _process(delta: float) -> void:
+func _track_menu_time() -> void:
 	if not menu_paused and not save_failed and phase in [Phase.GROWTH, Phase.SHOP]:
-		RunState.elapsed += delta
+		RunState.elapsed += $UI.get_process_delta_time()
 
 func _show_pause() -> void:
 	if save_failed or phase == Phase.RESULT:
@@ -480,7 +519,7 @@ func _detail_line(value: String) -> void:
 
 func _resume_screen() -> void:
 	menu_paused = false
-	actions.get_parent().hide()
+	action_panel.hide()
 	match phase:
 		Phase.GROWTH:
 			_show_growth()
@@ -490,17 +529,24 @@ func _resume_screen() -> void:
 			get_tree().paused = false
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(actions) and phase != Phase.RESULT:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(action_panel):
+		if action_panel.visible and action_back.is_valid():
+			action_back.call()
+		elif not menu_paused:
+			_show_pause()
+		return
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and is_instance_valid(actions) and phase in [Phase.READY, Phase.FIGHT] and not menu_paused:
 		_show_pause()
 
 func _draw() -> void:
-	draw_texture_rect(load("res://assets/backgrounds/arena001.png"), Rect2(Vector2.ZERO, CombatArena.SIZE), false)
+	draw_texture_rect(ARENA_TEXTURE, Rect2(Vector2.ZERO, CombatArena.SIZE), false)
 
 func _record_stat_change() -> void:
 	if RunState.active and not restoring_checkpoint and phase != Phase.SHOP:
 		RunState.track_stats(player)
 
 func _exit_tree() -> void:
+	get_tree().quit_on_go_back = previous_quit_on_back
 	for pickup in pending_pickups:
 		if is_instance_valid(pickup) and not pickup.is_inside_tree():
 			pickup.free()

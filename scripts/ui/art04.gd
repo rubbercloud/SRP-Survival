@@ -15,6 +15,9 @@ static func button(node: Button, index: int, style: StringName = &"Button") -> v
 	node.theme_type_variation = style
 	node.icon = icon(index)
 	node.expand_icon = true
+	node.clip_contents = true
+	node.clip_text = true
+	node.add_theme_constant_override("h_separation", 8)
 	node.add_theme_constant_override("icon_max_width", 38)
 	node.custom_minimum_size = node.custom_minimum_size.max(Vector2(88, 88))
 
@@ -26,9 +29,14 @@ static func texture(image: Texture2D) -> TextureRect:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
 
-static func rarity(parent: Control, tier: int) -> void:
+static func rarity_frame(tier: int) -> TextureRect:
 	var index := clampi(tier, 1, 4)
 	var frame := texture(load(ROOT + "rarity/rarity_%02d_%s.png" % [index, RARITIES[index - 1]]))
+	frame.custom_minimum_size = Vector2(78, 78)
+	return frame
+
+static func rarity(parent: Control, tier: int) -> void:
+	var frame := rarity_frame(tier)
 	parent.add_child(frame)
 	frame.position = Vector2(5, 4)
 	frame.size = Vector2(78, 78)

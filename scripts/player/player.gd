@@ -6,6 +6,10 @@ extends CharacterBody2D
 signal health_changed(current: float, maximum: float)
 signal died
 
+const CH001_IDLE := preload("res://assets/characters/ch001/ch001_sprite.png")
+const CH001_MOVE := preload("res://assets/characters/ch001/ch001_move.png")
+const CH001_VISIBLE_HEIGHT := 40.0 * 247.0 / 256.0
+
 @export var pickup_radius: float = 48.0
 
 var data: CharacterData
@@ -26,6 +30,8 @@ var read_movement_input: Callable
 
 func setup(character: CharacterData) -> void:
 	data = character
+	$Visual.visible = character.id != &"sysadmin"
+	queue_redraw()
 	combat.element = character.element
 	combat.hit_immunity_duration = 0.5
 	combat.stats.set_source(&"character", {
@@ -91,11 +97,9 @@ func _set_magnet_radius(r: float) -> void:
 
 func _draw() -> void:
 	if data != null and data.id == &"sysadmin":
-		$Visual.hide()
 		if velocity.length_squared() > 0:
-			var sheet := load("res://assets/characters/ch001/ch001_move.png") as Texture2D
 			var frame := int(RunState.elapsed * 8) % 4
-			draw_texture_rect_region(sheet, Rect2(-20, -20, 40, 40), Rect2(frame * 256, 0, 256, 256))
+			draw_texture_rect_region(CH001_MOVE, Rect2(-20, -20, 40, 40), Rect2(frame * 256, 0, 256, 256))
 		else:
-			draw_texture_rect(load("res://assets/characters/ch001/ch001_sprite.png"), Rect2(-20, -20, 40, 40), false)
+			draw_texture_rect(CH001_IDLE, Rect2(-20, -20, 40, 40), false)
 	Art05.draw_status(self, combat.status.entries, -58)
