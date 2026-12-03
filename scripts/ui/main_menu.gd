@@ -10,6 +10,17 @@ const GAME := "res://scenes/game/main.tscn"
 
 func _ready() -> void:
 	get_tree().paused = false
+	_setup_artwork()
+	Art04.button(play_button, 1, &"PrimaryButton")
+	Art04.button(shop_button, 3, &"PositiveButton")
+	Art04.button(quit_button, 10)
+	var menu := play_button.get_parent()
+	var secondary := HBoxContainer.new()
+	secondary.add_theme_constant_override("separation", 12)
+	menu.add_child(secondary)
+	for button in [shop_button, quit_button]:
+		button.reparent(secondary)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	play_button.pressed.connect(_new_game)
 	shop_button.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/ui/shop.tscn"))
 	quit_button.pressed.connect(func(): get_tree().quit())
@@ -23,6 +34,7 @@ func _ready() -> void:
 	if not MetaProgress.active.is_empty():
 		var button := Button.new()
 		button.text = "이어하기"
+		Art04.button(button, 2, &"EmphasisButton")
 		button.pressed.connect(_continue_game)
 		play_button.get_parent().add_child(button)
 		play_button.get_parent().move_child(button, play_button.get_index())
@@ -68,7 +80,54 @@ func _confirm_abandon(incompatible: bool) -> void:
 			get_tree().change_scene_to_file(CHARACTER_SELECT)
 		else:
 			currency_label.text = "기존 게임 정산 실패")
+	Art04.button(dialog.get_ok_button(), 11, &"WarningButton")
 	dialog.popup_centered()
 
 func _update_currency(amount: int) -> void:
 	currency_label.text = "영구 재화: %d" % amount
+
+func _setup_artwork() -> void:
+	var logo := Art04.texture(preload("res://assets/ui/art04/menu/game_logo.png"))
+	var title_plate := PanelContainer.new()
+	title_plate.theme_type_variation = &"ArtTitle"
+	title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(title_plate)
+	title_plate.position = Vector2(230, 27)
+	title_plate.size = Vector2(260, 260)
+	add_child(logo)
+	logo.position = Vector2(108, 56)
+	logo.size = Vector2(504, 252)
+	var badge := Art04.texture(Art04.MEDAL)
+	currency_label.add_child(badge)
+	badge.position = Vector2(24, 0)
+	badge.size = Vector2(36, 36)
+	currency_label.add_theme_color_override("font_color", Color("#53263c"))
+
+	var character_id := StringName(MetaProgress.active.get("run", {}).get("character_id", ""))
+	if character_id == &"" and not MetaProgress.history.is_empty():
+		character_id = StringName(MetaProgress.history.front().get("character", ""))
+	var character := ContentRegistry.get_character(character_id)
+	if character == null:
+		for id in [&"ch001", &"CH001", &"sysadmin"]:
+			character = ContentRegistry.get_character(id)
+			if character != null:
+				break
+	if character == null:
+		return
+	var portrait := character.menu_portrait if character.menu_portrait else character.sprite
+	if portrait == null and character.id in [&"ch001", &"CH001", &"sysadmin"]:
+		portrait = preload("res://assets/characters/ch001/ch001_portrait.png")
+	if portrait == null:
+		return
+	var figure := Art04.texture(portrait)
+	add_child(figure)
+	figure.position = Vector2(210, 314) + character.menu_portrait_offset
+	figure.size = Vector2(300, 300)
+	if character.menu_representative_weapon:
+		var weapon := Art04.texture(character.menu_representative_weapon)
+		add_child(weapon)
+		weapon.position = Vector2(360, 314) + character.menu_weapon_offset
+		weapon.size = Vector2(180, 300)
+	var breath := create_tween().set_loops()
+	breath.tween_property(figure, "position:y", figure.position.y - 5, 1.5).set_trans(Tween.TRANS_SINE)
+	breath.tween_property(figure, "position:y", figure.position.y, 1.5).set_trans(Tween.TRANS_SINE)

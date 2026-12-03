@@ -18,7 +18,7 @@ config/name="P1: Priority One"
 config/description="Casual mobile survivor set in the everyday chaos of IT/support. Open source, MIT, data-driven and moddable."
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://assets/ui/art04/app/app_icon.png"
 
 [autoload]
 

@@ -260,6 +260,10 @@ func knock_back(impulse: Vector2) -> void:
 	_knockback += impulse * (1.0 - EnemyData.PROFILES[data.tier][5] / 100.0)
 
 func _draw() -> void:
+	if data != null and health > 0 and max_health > 0:
+		var boss := data.tier >= EnemyData.Tier.MID_BOSS
+		Art04.health_marker(self, health / max_health, Vector2(0, -body_radius - 17),
+			72 if boss else 34, Color("#e6a94d") if boss else Color("#df5474"))
 	if ai.state == EnemyAI.State.TELEGRAPH:
 		draw_arc(to_local(ai.aim), ai.current.radius, 0, TAU, 32, Color.ORANGE_RED, 2)
 	var index := 0

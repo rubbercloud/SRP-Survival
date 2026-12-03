@@ -131,6 +131,7 @@ anchor_bottom = 1.0
 script = ExtResource("7")
 
 [node name="Panel" type="Panel" parent="UI/GameOverPanel"]
+theme_type_variation = &"ArtRewardPanel"
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -139,7 +140,7 @@ anchor_bottom = 0.5
 offset_left = -200.0
 offset_top = -160.0
 offset_right = 200.0
-offset_bottom = 160.0
+offset_bottom = 200.0
 
 [node name="VBox" type="VBoxContainer" parent="UI/GameOverPanel/Panel"]
 anchors_preset = 15

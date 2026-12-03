@@ -1,4 +1,30 @@
-[gd_resource type="Theme" load_steps=12 format=3]
+[gd_resource type="Theme" load_steps=39 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_normal.png" id="normal"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_main.png" id="main"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_positive.png" id="positive"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_warning.png" id="warning"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_emphasis.png" id="emphasis"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_disabled.png" id="disabled"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/buttons/btn_normal.png" id="pressed"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/panels/pn01_basic.png" id="panelBasic"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/panels/pn02_title.png" id="panelTitle"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/panels/pn03_content.png" id="panelContent"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/panels/pn04_info.png" id="panelInfo"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/panels/pn05_reward.png" id="panelReward"]
+
+[ext_resource type="Texture2D" path="res://assets/ui/art04/panels/pn06_warning.png" id="panelWarning"]
 
 [sub_resource type="StyleBoxFlat" id="btn_normal"]
 content_margin_left = 24.0
@@ -161,33 +187,221 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxTexture" id="normal_style"]
+texture = ExtResource("normal")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="main_style"]
+texture = ExtResource("main")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="positive_style"]
+texture = ExtResource("positive")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="warning_style"]
+texture = ExtResource("warning")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="emphasis_style"]
+texture = ExtResource("emphasis")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="disabled_style"]
+texture = ExtResource("disabled")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="pressed_style"]
+texture = ExtResource("pressed")
+texture_margin_left = 80.0
+content_margin_left = 24.0
+texture_margin_top = 40.0
+content_margin_top = 12.0
+texture_margin_right = 80.0
+content_margin_right = 24.0
+texture_margin_bottom = 40.0
+content_margin_bottom = 12.0
+modulate_color = Color(0.78, 0.67, 0.72, 1)
+
+[sub_resource type="StyleBoxFlat" id="art_focus"]
+bg_color = Color(0,0,0,0)
+border_color = Color(0.64,0.15,0.37,1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+
+[sub_resource type="StyleBoxTexture" id="panelBasic_style"]
+texture = ExtResource("panelBasic")
+texture_margin_left = 64.0
+content_margin_left = 24.0
+texture_margin_top = 64.0
+content_margin_top = 12.0
+texture_margin_right = 64.0
+content_margin_right = 24.0
+texture_margin_bottom = 64.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="panelTitle_style"]
+texture = ExtResource("panelTitle")
+texture_margin_left = 0.0
+content_margin_left = 24.0
+texture_margin_top = 0.0
+content_margin_top = 12.0
+texture_margin_right = 0.0
+content_margin_right = 24.0
+texture_margin_bottom = 0.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="panelContent_style"]
+texture = ExtResource("panelContent")
+texture_margin_left = 0.0
+content_margin_left = 24.0
+texture_margin_top = 0.0
+content_margin_top = 12.0
+texture_margin_right = 0.0
+content_margin_right = 24.0
+texture_margin_bottom = 0.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="panelInfo_style"]
+texture = ExtResource("panelInfo")
+texture_margin_left = 64.0
+content_margin_left = 24.0
+texture_margin_top = 64.0
+content_margin_top = 12.0
+texture_margin_right = 64.0
+content_margin_right = 24.0
+texture_margin_bottom = 64.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="panelReward_style"]
+texture = ExtResource("panelReward")
+texture_margin_left = 0.0
+content_margin_left = 24.0
+texture_margin_top = 0.0
+content_margin_top = 12.0
+texture_margin_right = 0.0
+content_margin_right = 24.0
+texture_margin_bottom = 0.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="panelWarning_style"]
+texture = ExtResource("panelWarning")
+texture_margin_left = 64.0
+content_margin_left = 24.0
+texture_margin_top = 64.0
+content_margin_top = 12.0
+texture_margin_right = 64.0
+content_margin_right = 24.0
+texture_margin_bottom = 64.0
+content_margin_bottom = 12.0
+
 [resource]
 default_font_size = 30
-Button/colors/font_color = Color(0.91, 0.925, 0.961, 1)
-Button/colors/font_disabled_color = Color(0.45, 0.5, 0.6, 1)
-Button/colors/font_hover_color = Color(1, 1, 1, 1)
-Button/colors/font_pressed_color = Color(0.62, 0.73, 1, 1)
 Button/font_sizes/font_size = 28
-Button/styles/disabled = SubResource("btn_disabled")
-Button/styles/focus = SubResource("btn_hover")
-Button/styles/hover = SubResource("btn_hover")
-Button/styles/normal = SubResource("btn_normal")
-Button/styles/pressed = SubResource("btn_pressed")
 PrimaryButton/base_type = &"Button"
-PrimaryButton/colors/font_color = Color(0.04, 0.07, 0.13, 1)
-PrimaryButton/colors/font_hover_color = Color(0.04, 0.07, 0.13, 1)
-PrimaryButton/colors/font_pressed_color = Color(0.91, 0.925, 0.961, 1)
 PrimaryButton/font_sizes/font_size = 30
-PrimaryButton/styles/focus = SubResource("pbtn_hover")
-PrimaryButton/styles/hover = SubResource("pbtn_hover")
-PrimaryButton/styles/normal = SubResource("pbtn_normal")
-PrimaryButton/styles/pressed = SubResource("pbtn_pressed")
 Card/base_type = &"PanelContainer"
-Card/styles/panel = SubResource("card_style")
 Label/colors/font_color = Color(0.91, 0.925, 0.961, 1)
 Label/font_sizes/font_size = 28
-Panel/styles/panel = SubResource("panel_style")
-PanelContainer/styles/panel = SubResource("panel_style")
 ProgressBar/colors/font_color = Color(0.91, 0.925, 0.961, 1)
 ProgressBar/styles/background = SubResource("pbar_bg")
 ProgressBar/styles/fill = SubResource("pbar_fill")
+ArtBasic/base_type = &"PanelContainer"
+ArtBasic/styles/panel = SubResource("panelBasic_style")
+ArtTitle/base_type = &"PanelContainer"
+ArtTitle/styles/panel = SubResource("panelTitle_style")
+ArtContent/base_type = &"PanelContainer"
+ArtContent/styles/panel = SubResource("panelContent_style")
+ArtInfo/base_type = &"PanelContainer"
+ArtInfo/styles/panel = SubResource("panelInfo_style")
+ArtReward/base_type = &"PanelContainer"
+ArtReward/styles/panel = SubResource("panelReward_style")
+ArtWarning/base_type = &"PanelContainer"
+ArtWarning/styles/panel = SubResource("panelWarning_style")
+Button/styles/normal = SubResource("normal_style")
+Button/styles/hover = SubResource("normal_style")
+Button/styles/pressed = SubResource("pressed_style")
+Button/styles/disabled = SubResource("disabled_style")
+Button/styles/focus = SubResource("art_focus")
+PrimaryButton/styles/normal = SubResource("main_style")
+PrimaryButton/styles/hover = SubResource("main_style")
+PrimaryButton/styles/pressed = SubResource("pressed_style")
+PrimaryButton/styles/disabled = SubResource("disabled_style")
+PrimaryButton/styles/focus = SubResource("art_focus")
+PositiveButton/base_type = &"Button"
+PositiveButton/styles/normal = SubResource("positive_style")
+PositiveButton/styles/hover = SubResource("positive_style")
+PositiveButton/styles/pressed = SubResource("pressed_style")
+PositiveButton/styles/disabled = SubResource("disabled_style")
+PositiveButton/styles/focus = SubResource("art_focus")
+WarningButton/base_type = &"Button"
+WarningButton/styles/normal = SubResource("warning_style")
+WarningButton/styles/hover = SubResource("warning_style")
+WarningButton/styles/pressed = SubResource("pressed_style")
+WarningButton/styles/disabled = SubResource("disabled_style")
+WarningButton/styles/focus = SubResource("art_focus")
+EmphasisButton/base_type = &"Button"
+EmphasisButton/styles/normal = SubResource("emphasis_style")
+EmphasisButton/styles/hover = SubResource("emphasis_style")
+EmphasisButton/styles/pressed = SubResource("pressed_style")
+EmphasisButton/styles/disabled = SubResource("disabled_style")
+EmphasisButton/styles/focus = SubResource("art_focus")
+Card/styles/panel = SubResource("panelBasic_style")
+Panel/styles/panel = SubResource("panelBasic_style")
+PanelContainer/styles/panel = SubResource("panelBasic_style")
+Button/colors/font_color = Color(0.20, 0.07, 0.13, 1)
+Button/colors/font_hover_color = Color(0.20, 0.07, 0.13, 1)
+Button/colors/font_pressed_color = Color(0.20, 0.07, 0.13, 1)
+Button/colors/font_focus_color = Color(0.20, 0.07, 0.13, 1)
+Button/colors/font_disabled_color = Color(0.20, 0.07, 0.13, 1)
+PrimaryButton/colors/font_color = Color(0.20, 0.07, 0.13, 1)
+PrimaryButton/colors/font_hover_color = Color(0.20, 0.07, 0.13, 1)
+PrimaryButton/colors/font_pressed_color = Color(0.20, 0.07, 0.13, 1)
+PrimaryButton/colors/font_focus_color = Color(0.20, 0.07, 0.13, 1)
+PrimaryButton/colors/font_disabled_color = Color(0.20, 0.07, 0.13, 1)
+ArtRewardPanel/base_type = &"Panel"
+ArtRewardPanel/styles/panel = SubResource("panelReward_style")

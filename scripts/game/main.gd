@@ -22,6 +22,7 @@ var pending_save: Dictionary = {}
 var suspend_button: Button
 var summary: Label
 var actions: VBoxContainer
+var actions_background: PanelContainer
 var screen_revision := 0
 var menu_paused := false
 var restoring_checkpoint := false
@@ -101,13 +102,21 @@ func _build_interface() -> void:
 	scroll.size = Vector2(660, 710)
 	scroll.process_mode = Node.PROCESS_MODE_ALWAYS
 	$UI.add_child(scroll)
+	actions_background = Art04.panel_background($UI, &"ArtContent")
+	actions_background.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	actions_background.position = scroll.position - Vector2(16, 16)
+	actions_background.size = scroll.size + Vector2(32, 32)
+	$UI.move_child(actions_background, scroll.get_index())
+	actions_background.hide()
+	scroll.visibility_changed.connect(func(): actions_background.visible = scroll.visible)
 	actions = VBoxContainer.new()
 	actions.custom_minimum_size.x = 620
 	scroll.add_child(actions)
 	scroll.hide()
 	suspend_button = Button.new()
-	suspend_button.text = "메뉴"
-	suspend_button.position = Vector2(610, 20)
+	suspend_button.text = ""
+	Art04.button(suspend_button, 13)
+	suspend_button.position = Vector2(608, 20)
 	suspend_button.process_mode = Node.PROCESS_MODE_ALWAYS
 	suspend_button.pressed.connect(_show_pause)
 	$UI.add_child(suspend_button)
@@ -233,6 +242,7 @@ func _finish(outcome: StringName) -> void:
 	result_panel.show_result(RunState.elapsed, RunState.result_currency)
 	var label: Label = result_panel.get_node("Panel/VBox/ResultLabel")
 	var title: String = {&"defeat": "패배", &"abandon": "포기", &"boss_victory": "최종 보스 처치 승리", &"survival_victory": "제한시간 생존 승리"}[outcome]
+	label.add_theme_color_override("font_color", Color("#53263c"))
 	label.text = "%s\n완료 웨이브 %d · Lv.%d\n영구 재화 +%d" % [title, RunState.completed_waves, RunState.level, MetaProgress.account.settled[run_id]]
 	result_panel.show()
 	get_tree().paused = true
@@ -242,13 +252,23 @@ func _reset_actions(title: String) -> void:
 	for child in actions.get_children():
 		actions.remove_child(child)
 		child.queue_free()
+	actions_background.theme_type_variation = &"ArtWarning" if title.contains("실패") or title.contains("포기") else (&"ArtInfo" if menu_paused else &"ArtContent")
 	actions.get_parent().show()
 	summary.text = "%s · 재화 %d" % [title, RunState.currency]
 
 func _button(title: String, callback: Callable, enabled := true) -> void:
 	var button := Button.new()
 	button.text = title
-	button.custom_minimum_size.y = 48
+	for rule in [["새로고침", 16], ["잠금 해제", 15], ["잠금", 14], ["제거", 19], ["다음", 11],
+			["계속", 2], ["취소", 10], ["저장 후", 8], ["포기", 10]]:
+		if title.begins_with(rule[0]):
+			Art04.button(button, rule[1])
+			break
+	for rule in [[" 판매", 18], [" 합성", 21], [" 진화", 22]]:
+		if title.contains(rule[0]):
+			Art04.button(button, rule[1])
+			break
+	button.custom_minimum_size.y = 88
 	button.disabled = not enabled
 	var revision := screen_revision
 	button.pressed.connect(func():
@@ -291,6 +311,11 @@ func _show_shop() -> void:
 		_button("%s · %d" % [item_name, offer.price], func():
 			if shop.buy(i):
 				_shop_changed(&"purchase"), shop.can_buy(offer))
+		var purchase := actions.get_child(actions.get_child_count() - 1) as Button
+		Art04.button(purchase, 17, &"PositiveButton")
+		purchase.add_theme_constant_override("h_separation", 48)
+		var offer_tier: int = offer.data.tier if offer.category == 0 else shop.items[offer.data].tier
+		Art04.rarity(purchase, offer_tier)
 		if offer.category == 1 and shop.banish_left > 0:
 			_button("제거 · 남은 %d회" % shop.banish_left, func():
 				_reset_actions("같은 아이템을 이번 게임 상점에서 모두 제거합니다")

@@ -52,4 +52,4 @@ func _on_body_entered(body: Node) -> void:
 
 func _draw() -> void:
 	if kind == "currency":
-		draw_circle(Vector2.ZERO, 5, Color.GOLD)
+		draw_texture_rect(Art04.CRYSTAL, Rect2(-8, -8, 16, 16), false, Color.WHITE)

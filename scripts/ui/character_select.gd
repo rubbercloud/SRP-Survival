@@ -12,7 +12,8 @@ const GAME := "res://scenes/game/main.tscn"
 func _ready() -> void:
 	get_tree().paused = false
 	back_button.pressed.connect(func(): get_tree().change_scene_to_file(MAIN_MENU))
-	currency_label.text = "Coins: %d" % MetaProgress.currency
+	currency_label.text = "영구 재화: %d" % MetaProgress.currency
+	Art04.button(back_button, 9)
 	_populate()
 
 func _populate() -> void:
@@ -71,6 +72,13 @@ func _make_card(character: CharacterData) -> Control:
 			if MetaProgress.buy_character(character):
 				currency_label.text = "영구 재화: %d" % MetaProgress.currency
 				_populate())
+	Art04.button(btn, 11 if unlocked else 14)
+	if not unlocked:
+		var progress := ProgressBar.new()
+		progress.max_value = 1
+		progress.value = MetaProgress._goal_progress(character.unlock_goals, MetaProgress.account.records)
+		Art04.bar(progress, Color("#d85c94"))
+		v.add_child(progress)
 	v.add_child(btn)
 	return card
 

@@ -5,6 +5,7 @@ var rows: VBoxContainer
 func _ready() -> void:
 	for child in get_children():
 		child.hide()
+	Art04.panel_background(self, &"ArtContent")
 	var scroll := ScrollContainer.new()
 	add_child(scroll)
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -17,7 +18,9 @@ func button(title: String, action: Callable, enabled := true) -> void:
 	var node := Button.new()
 	node.text = title
 	node.disabled = not enabled
-	node.custom_minimum_size.y = 44
+	Art04.button(node, 8 if title == "메인 메뉴" else (20 if title.begins_with("금지") else 3))
+	if title.begins_with("전체 진행"):
+		Art04.button(node, 10, &"WarningButton")
 	node.pressed.connect(action)
 	rows.add_child(node)
 
@@ -27,8 +30,13 @@ func render() -> void:
 		node.queue_free()
 	button("메인 메뉴", func(): get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
 	var label := Label.new()
+	label.add_theme_color_override("font_color", Color("#53263c"))
 	label.text = "영구 재화 %d" % MetaProgress.currency
 	rows.add_child(label)
+	var medal := Art04.texture(Art04.MEDAL)
+	label.add_child(medal)
+	medal.position = Vector2(240, 0)
+	medal.size = Vector2(32, 32)
 	for index in 18:
 		var level := int(MetaProgress.account.levels.get(str(index), 0))
 		var title: String = (WaveGrowth.NAMES + ["제거", "금지"])[index]

@@ -45,3 +45,9 @@ extends Resource
 @export var unlock_mode := 0
 @export var unlock_goals: Dictionary = {}
 @export var unlock_requirements: Dictionary = {}
+
+@export_group("Main menu artwork")
+@export var menu_portrait: Texture2D
+@export var menu_representative_weapon: Texture2D
+@export var menu_portrait_offset := Vector2.ZERO
+@export var menu_weapon_offset := Vector2(100, 0)
